@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__FT_AC && window.__FT_AC.state==='suspended'){ window.__FT_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>太空艦隊戰棋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#0A0E1C; --ink:#EAF0FF; --muted:#8A93B8; --gold:#FFC83D; --red:#FF5A6B; --green:#5CE68C; --blue:#5B9CFF; --cyan:#4DE0F0; --purple:#B68CFF; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 10%, #141B38 0%, #0A0E1C 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+  .stars-bg{ position:absolute; inset:0; background-image:
+    radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,.5), transparent),
+    radial-gradient(1px 1px at 90px 80px, rgba(255,255,255,.35), transparent),
+    radial-gradient(1.5px 1.5px at 160px 20px, rgba(255,255,255,.4), transparent),
+    radial-gradient(1px 1px at 230px 110px, rgba(255,255,255,.3), transparent),
+    radial-gradient(1.5px 1.5px at 300px 60px, rgba(255,255,255,.45), transparent),
+    radial-gradient(1px 1px at 50px 180px, rgba(255,255,255,.3), transparent),
+    radial-gradient(1px 1px at 330px 220px, rgba(255,255,255,.35), transparent);
+    opacity:.8; pointer-events:none; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:4; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(10,14,28,.82); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(10,14,28,.82); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:52px; bottom:0; display:none; flex-direction:column; align-items:center; padding:4px 10px 10px; gap:6px; }
+  .stage.on{ display:flex; }
+
+  .phaseBar{ font-size:12px; color:var(--muted); text-align:center; min-height:16px; }
+  .phaseBar b{ color:var(--gold); }
+
+  .grid{ position:relative; display:grid; grid-template-columns:repeat(8, 1fr); grid-template-rows:repeat(6, 1fr);
+    width:336px; height:252px; gap:2px; }
+  .cell{ background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.06); border-radius:3px; position:relative; cursor:default; }
+  .cell.moveTarget{ background:rgba(91,156,255,.25); border-color:rgba(91,156,255,.6); cursor:pointer; }
+  .cell.atkTarget{ background:rgba(255,90,107,.25); border-color:rgba(255,90,107,.7); cursor:pointer; }
+
+  .shipTok{ position:absolute; inset:1px; border-radius:4px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-size:15px; cursor:pointer; transition:transform .12s; z-index:2; }
+  .shipTok.player{ background:linear-gradient(160deg,#5B9CFF,#2C5FCB); }
+  .shipTok.enemy{ background:linear-gradient(160deg,#FF7A6B,#C23B41); }
+  .shipTok.dead{ display:none; }
+  .shipTok.selected{ outline:2px solid var(--gold); outline-offset:-1px; transform:scale(1.08); z-index:3; }
+  .shipTok.acted{ opacity:.5; }
+  .shipTok.atkTarget{ outline:2px solid var(--red); outline-offset:-1px; box-shadow:0 0 10px rgba(255,90,107,.7); animation:atkPulse 1s ease-in-out infinite; }
+  @keyframes atkPulse{ 0%,100%{ filter:brightness(1); } 50%{ filter:brightness(1.3); } }
+  .shipTok .bars{ position:absolute; bottom:1px; left:2px; right:2px; display:flex; flex-direction:column; gap:1px; }
+  .shipTok .bar{ height:2.5px; border-radius:2px; background:rgba(0,0,0,.4); overflow:hidden; }
+  .shipTok .bar i{ display:block; height:100%; }
+  .shipTok .hpFill{ background:var(--green); }
+  .shipTok .shFill{ background:var(--cyan); }
+
+  .actionPanel{ width:100%; min-height:62px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:12px; padding:7px 10px; display:flex; flex-direction:column; gap:6px; font-size:11.5px; }
+  .actionPanel .shipInfo{ display:flex; align-items:center; gap:6px; color:var(--muted); }
+  .actionPanel .shipInfo b{ color:var(--ink); }
+  .focusRow{ display:flex; gap:6px; }
+  .focusBtn{ flex:1; font-family:'Fredoka',sans-serif; font-size:11.5px; font-weight:600; color:var(--ink);
+    background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.14); border-radius:8px; padding:6px 4px; cursor:pointer; }
+  .focusBtn.active{ outline:2px solid var(--gold); background:rgba(255,200,61,.14); }
+  .focusBtn:active{ transform:scale(.95); }
+  .skipRow{ display:flex; gap:6px; }
+  .skipBtn{ flex:1; font-family:'Fredoka',sans-serif; font-size:11.5px; font-weight:600; color:var(--muted);
+    background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:8px; padding:6px 4px; cursor:pointer; }
+
+  .ctrlRow{ display:flex; gap:10px; width:100%; margin-top:auto; }
+  .ctrlBtn{ flex:1; font-family:'Fredoka',sans-serif; font-size:14px; font-weight:600; color:#102025;
+    background:linear-gradient(135deg,var(--cyan),#9df0f7); border:none; padding:11px 8px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 16px rgba(77,224,240,.28); }
+  .ctrlBtn:active{ transform:scale(.96); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:300px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:15px; font-weight:700; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .25s;
+    transform:scale(.8); }
+  .flashTxt.show{ opacity:1; transform:scale(1); }
+  .flashTxt.good{ color:var(--green); text-shadow:0 2px 14px rgba(92,230,140,.5); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 2px 14px rgba(255,90,107,.5); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(5,6,16,.94); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:21px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#0A1430;
+    background:linear-gradient(135deg,var(--blue),#9fc7ff); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(91,156,255,.32); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .fleetLegend{ display:flex; gap:12px; justify-content:center; font-size:10.5px; color:var(--muted); flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="stars-bg"></div>
+
+  <div class="topbar" id="topbar">
+    <div class="pill">🔄 回合 <b id="turnTxt">1</b>/15</div>
+    <div class="pill">🟦 我方 <b id="pCountTxt">3</b></div>
+    <div class="pill">🟥 敵方 <b id="eCountTxt">3</b></div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="phaseBar" id="phaseBar"></div>
+    <div class="grid" id="grid"></div>
+    <div class="actionPanel" id="actionPanel">點擊我方艦艇以開始行動</div>
+    <div class="ctrlRow">
+      <button class="ctrlBtn" id="btnEndTurn">結束回合 →</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🚀 太空艦隊戰棋</h1>
+    <p class="sub">率領戰艦、護衛艦、補給艦組成的艦隊，對抗敵方 AI 艦隊！每艘艦艇行動時可選擇能量配置——🛡️護盾、⚔️武器或🚀引擎——再移動並攻擊，殲滅敵方艦隊即可獲勝！</p>
+    <div class="stat">最佳戰績 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">⚔️ 展開戰鬥</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">🏆 艦隊凱旋歸來</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__FT_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxClick(){ playTone(480,0.05,'square',0.08,620); }
+function sfxMove(){ playTone(350,0.06,'sine',0.08,420); }
+function sfxHit(){ playTone(220,0.12,'sawtooth',0.14,140); }
+function sfxDestroy(){ playTone(180,0.28,'sawtooth',0.16,60); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+function sfxLose(){ playTone(300,0.3,'sawtooth',0.14,80); }
+
+function loadBest(){ try{ return localStorage.getItem('ft_best') || null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('ft_best', v); }catch(e){} }
+
+var GRID_W=8, GRID_H=6, TURN_LIMIT=15;
+var CLASS_DEF={
+  BS:{ name:'戰艦', icon:'🚀', hp:30, shield:10, attack:8, range:3, moveRange:2 },
+  FR:{ name:'護衛艦', icon:'🛸', hp:18, shield:6, attack:5, range:2, moveRange:4 },
+  SP:{ name:'補給艦', icon:'🛰️', hp:14, shield:4, attack:2, range:1, moveRange:3 }
+};
+var FOCUS_LIST=['none','shield','weapon','engine'];
+var FOCUS_LABEL={ none:'均衡', shield:'🛡️護盾', weapon:'⚔️武器', engine:'🚀引擎' };
+
+function mkShip(id, side, cls, x, y){
+  var def=CLASS_DEF[cls];
+  return { id:id, side:side, cls:cls, name:def.name, icon:def.icon, x:x, y:y,
+    hp:def.hp, maxHp:def.hp, shield:def.shield, maxShield:def.shield,
+    attack:def.attack, range:def.range, moveRange:def.moveRange,
+    acted:false, alive:true, focus:'none' };
+}
+
+function chebyshev(ax,ay,bx,by){ return Math.max(Math.abs(ax-bx), Math.abs(ay-by)); }
+
+function S0(){
+  var ships=[
+    mkShip(0,'player','BS',1,1), mkShip(1,'player','FR',1,3), mkShip(2,'player','SP',1,5),
+    mkShip(3,'enemy','BS',6,1), mkShip(4,'enemy','FR',6,3), mkShip(5,'enemy','SP',6,5)
+  ];
+  return {
+    phase:'menu', // menu|playerTurn|aiTurn|paused|win
+    prePausePhase:null,
+    turn:1,
+    ships:ships,
+    selectedId:null,
+    actionStep:null, // null|'focus'|'move'|'attack'
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function aliveShips(side){ return S.ships.filter(function(s){ return s.alive && s.side===side; }); }
+function shipAt(x,y){ return S.ships.find(function(s){ return s.alive && s.x===x && s.y===y; }); }
+function getShip(id){ return S.ships.find(function(s){ return s.id===id; }); }
+
+function renderHUD(){
+  $('turnTxt').textContent=String(Math.min(S.turn,TURN_LIMIT));
+  $('pCountTxt').textContent=String(aliveShips('player').length);
+  $('eCountTxt').textContent=String(aliveShips('enemy').length);
+}
+
+function effectiveMoveRange(ship){ return ship.moveRange + (ship.focus==='engine' ? 2 : 0); }
+function effectiveAttack(ship){ return ship.focus==='weapon' ? Math.round(ship.attack*1.5) : ship.attack; }
+
+function renderGrid(){
+  var grid=$('grid');
+  grid.innerHTML='';
+  var moveTiles=[], atkTiles=[];
+  if(S.selectedId!==null){
+    var sel=getShip(S.selectedId);
+    if(sel && S.actionStep==='move'){
+      var mr=effectiveMoveRange(sel);
+      for(var y=0;y<GRID_H;y++) for(var x=0;x<GRID_W;x++){
+        if(chebyshev(sel.x,sel.y,x,y)<=mr && !shipAt(x,y)) moveTiles.push(x+','+y);
+      }
+    }
+    if(sel && S.actionStep==='attack'){
+      aliveShips('enemy').forEach(function(e){
+        if(chebyshev(sel.x,sel.y,e.x,e.y)<=sel.range) atkTiles.push(e.id);
+      });
+    }
+  }
+  for(var y=0;y<GRID_H;y++){
+    for(var x=0;x<GRID_W;x++){
+      var cell=document.createElement('div');
+      cell.className='cell';
+      if(moveTiles.indexOf(x+','+y)>=0){ cell.className+=' moveTarget'; cell.addEventListener('click', (function(xx,yy){ return function(){ clickMoveTile(xx,yy); }; })(x,y)); }
+      grid.appendChild(cell);
+    }
+  }
+  S.ships.forEach(function(s){
+    if(!s.alive) return;
+    var tok=document.createElement('div');
+    tok.className='shipTok '+s.side+(S.selectedId===s.id?' selected':'')+(s.acted?' acted':'')+(atkTiles.indexOf(s.id)>=0?' atkTarget':'');
+    tok.style.gridColumn=(s.x+1)+' / span 1';
+    tok.style.gridRow=(s.y+1)+' / span 1';
+    var hpPct=Math.max(0,s.hp/s.maxHp*100), shPct=Math.max(0,s.shield/s.maxShield*100);
+    tok.innerHTML='<span>'+s.icon+'</span><div class="bars"><div class="bar"><i class="hpFill" style="width:'+hpPct+'%"></i></div><div class="bar"><i class="shFill" style="width:'+shPct+'%"></i></div></div>';
+    tok.addEventListener('click', (function(id){ return function(ev){ ev.stopPropagation(); clickShip(id); }; })(s.id));
+    grid.appendChild(tok);
+  });
+}
+
+function renderActionPanel(){
+  var ap=$('actionPanel');
+  if(S.selectedId===null || S.phase!=='playerTurn'){
+    ap.innerHTML='點擊我方艦艇以開始行動';
+    return;
+  }
+  var s=getShip(S.selectedId);
+  if(!s){ ap.innerHTML='點擊我方艦艇以開始行動'; return; }
+  var html='<div class="shipInfo">'+s.icon+' <b>'+s.name+'</b>　HP '+s.hp+'/'+s.maxHp+'　護盾 '+s.shield+'/'+s.maxShield+'　攻擊 '+s.attack+'</div>';
+  if(S.actionStep==='focus'){
+    html+='<div class="focusRow">'+FOCUS_LIST.map(function(f){
+      return '<button class="focusBtn'+(s.focus===f?' active':'')+'" data-focus="'+f+'">'+FOCUS_LABEL[f]+'</button>';
+    }).join('')+'</div>';
+  } else if(S.actionStep==='move'){
+    html+='<div class="skipRow"><button class="skipBtn" id="btnSkipMove">不移動，直接攻擊</button></div>';
+  } else if(S.actionStep==='attack'){
+    html+='<div class="skipRow"><button class="skipBtn" id="btnSkipAttack">跳過攻擊</button></div>';
+  }
+  ap.innerHTML=html;
+  if(S.actionStep==='focus'){
+    Array.prototype.forEach.call(ap.querySelectorAll('.focusBtn'), function(btn){
+      btn.addEventListener('click', function(){ chooseFocus(this.getAttribute('data-focus')); });
+    });
+  }
+  if(S.actionStep==='move'){
+    var sb=$('btnSkipMove'); if(sb) sb.addEventListener('click', function(){ S.actionStep='attack'; renderAll(); });
+  }
+  if(S.actionStep==='attack'){
+    var sa=$('btnSkipAttack'); if(sa) sa.addEventListener('click', function(){ finishShipAction(); });
+  }
+}
+
+function renderPhase(){
+  var pb=$('phaseBar');
+  if(S.phase==='playerTurn'){
+    if(S.actionStep===null) pb.innerHTML='選擇一艘尚未行動的我方艦艇';
+    else if(S.actionStep==='focus') pb.innerHTML='選擇本回合能量配置';
+    else if(S.actionStep==='move') pb.innerHTML='點擊藍色範圍移動，或直接攻擊';
+    else if(S.actionStep==='attack') pb.innerHTML='點擊紅色標示的敵艦發動攻擊';
+  } else if(S.phase==='aiTurn'){
+    pb.innerHTML='敵方艦隊行動中…';
+  } else { pb.textContent=''; }
+}
+
+function renderAll(){ renderHUD(); renderGrid(); renderActionPanel(); renderPhase(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 1000);
+}
+
+function clickShip(id){
+  if(S.phase!=='playerTurn') return;
+  var s=getShip(id);
+  if(!s || !s.alive) return;
+  if(s.side==='player' && !s.acted){
+    S.selectedId=id;
+    S.actionStep='focus';
+    sfxClick();
+    renderAll();
+    return;
+  }
+  if(s.side==='enemy' && S.selectedId!==null && S.actionStep==='attack'){
+    var sel=getShip(S.selectedId);
+    if(chebyshev(sel.x,sel.y,s.x,s.y)<=sel.range){ doAttack(sel.id, s.id); }
+  }
+}
+
+function chooseFocus(focus){
+  var s=getShip(S.selectedId);
+  if(!s) return;
+  s.focus=focus;
+  if(focus==='shield'){
+    s.shield=Math.min(s.maxShield, s.shield+3);
+    if(s.cls==='SP'){
+      var ally=S.ships.filter(function(a){ return a.alive && a.side==='player' && a.id!==s.id && chebyshev(a.x,a.y,s.x,s.y)<=1; })[0];
+      if(ally) ally.hp=Math.min(ally.maxHp, ally.hp+4);
+    }
+  }
+  S.actionStep='move';
+  sfxClick();
+  renderAll();
+}
+
+function clickMoveTile(x,y){
+  var s=getShip(S.selectedId);
+  if(!s || S.actionStep!=='move') return;
+  s.x=x; s.y=y;
+  S.actionStep='attack';
+  sfxMove();
+  renderAll();
+}
+
+function doAttack(attackerId, targetId){
+  var a=getShip(attackerId), t=getShip(targetId);
+  if(!a || !t) return;
+  var dmg=effectiveAttack(a);
+  var toShield=Math.min(t.shield, dmg);
+  t.shield-=toShield;
+  var rem=dmg-toShield;
+  t.hp-=rem;
+  if(t.hp<=0){ t.hp=0; t.alive=false; flash('💥 擊毀 '+t.icon+t.name, 'good'); sfxDestroy(); }
+  else { flash('⚔️ 命中 '+t.name+' -'+dmg, 'good'); sfxHit(); }
+  finishShipAction();
+  checkWinLoss();
+}
+
+function finishShipAction(){
+  var s=getShip(S.selectedId);
+  if(s) s.acted=true;
+  S.selectedId=null;
+  S.actionStep=null;
+  renderAll();
+}
+
+function allPlayerActedOrDead(){
+  return aliveShips('player').every(function(s){ return s.acted; });
+}
+
+function checkWinLoss(){
+  var p=aliveShips('player').length, e=aliveShips('enemy').length;
+  if(e===0){ endGame('win','殲滅敵方全部艦艇！'); return true; }
+  if(p===0){ endGame('lose','我方艦隊全軍覆沒……'); return true; }
+  return false;
+}
+
+function endTurn(){
+  if(S.phase!=='playerTurn') return;
+  S.selectedId=null; S.actionStep=null;
+  S.phase='aiTurn';
+  renderAll();
+  setTimeout(function(){ aiTurnFull(); }, 200);
+}
+
+function aiTurnFull(){
+  var enemies=aliveShips('enemy');
+  for(var i=0;i<enemies.length;i++){
+    var s=enemies[i];
+    if(!s.alive) continue;
+    var targets=aliveShips('player');
+    if(targets.length===0) break;
+    // focus heuristic
+    s.focus = (s.hp < s.maxHp*0.4) ? 'shield' : 'weapon';
+    if(s.focus==='shield'){
+      s.shield=Math.min(s.maxShield, s.shield+3);
+      if(s.cls==='SP'){
+        var ally=enemies.filter(function(a){ return a.alive && a.id!==s.id && chebyshev(a.x,a.y,s.x,s.y)<=1; })[0];
+        if(ally) ally.hp=Math.min(ally.maxHp, ally.hp+4);
+      }
+    }
+    // move toward nearest target
+    var nearest=targets.reduce(function(best,t){
+      var d=chebyshev(s.x,s.y,t.x,t.y);
+      return (!best || d<best.d) ? {t:t,d:d} : best;
+    }, null);
+    if(nearest){
+      var mr=effectiveMoveRange(s);
+      var bestTile=null, bestDist=chebyshev(s.x,s.y,nearest.t.x,nearest.t.y);
+      for(var dx=-mr; dx<=mr; dx++){
+        for(var dy=-mr; dy<=mr; dy++){
+          var nx=s.x+dx, ny=s.y+dy;
+          if(nx<0||nx>=GRID_W||ny<0||ny>=GRID_H) continue;
+          if(Math.max(Math.abs(dx),Math.abs(dy))>mr) continue;
+          if(shipAt(nx,ny)) continue;
+          var d2=chebyshev(nx,ny,nearest.t.x,nearest.t.y);
+          if(d2<bestDist){ bestDist=d2; bestTile={x:nx,y:ny}; }
+        }
+      }
+      if(bestTile){ s.x=bestTile.x; s.y=bestTile.y; }
+    }
+    // attack if in range
+    var target=targets.find(function(t){ return chebyshev(s.x,s.y,t.x,t.y)<=s.range; });
+    if(target){
+      var dmg=effectiveAttack(s);
+      var toShield=Math.min(target.shield, dmg);
+      target.shield-=toShield;
+      var rem=dmg-toShield;
+      target.hp-=rem;
+      if(target.hp<=0){ target.hp=0; target.alive=false; }
+    }
+    s.acted=true;
+  }
+  if(checkWinLoss()) return;
+  S.turn+=1;
+  if(S.turn>TURN_LIMIT){ endGameByStats(); return; }
+  startPlayerTurn();
+}
+
+function startPlayerTurn(){
+  S.phase='playerTurn';
+  S.ships.forEach(function(s){ if(s.side==='player') s.acted=false; });
+  S.selectedId=null; S.actionStep=null;
+  renderAll();
+}
+
+function endGameByStats(){
+  var pTotal=aliveShips('player').reduce(function(s,sh){ return s+sh.hp+sh.shield; },0);
+  var eTotal=aliveShips('enemy').reduce(function(s,sh){ return s+sh.hp+sh.shield; },0);
+  if(pTotal>eTotal) endGame('win','回合數用盡！我方戰力優勢獲勝！');
+  else if(eTotal>pTotal) endGame('lose','回合數用盡！敵方戰力優勢，我方落敗……');
+  else endGame('draw','回合數用盡，雙方戰力相當，戰成平手！');
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🏆 艦隊凱旋歸來', lose:'💥 艦隊全軍覆沒', draw:'🤝 勢均力敵'};
+  $('winTitle').textContent=titleMap[result];
+  var isNew = result==='win' && (S.best===null || S.turn<parseInt(S.best,10));
+  if(isNew){ S.best=String(S.turn); saveBest(S.best); }
+  $('winDetail').textContent=detail+'　（剩餘我方 '+aliveShips('player').length+' 艘／敵方 '+aliveShips('enemy').length+' 艘）'+(isNew?'　🎉以第 '+S.turn+' 回合創下最速紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  startPlayerTurn();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnEndTurn').addEventListener('click', endTurn);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playerTurn'; renderAll(); }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase==='menu' || S.phase==='win' || S.phase==='paused' || S.phase==='aiTurn') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? ('第 '+S.best+' 回合') : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? ('第 '+S.best+' 回合') : '-';
+
+window.__FT = {
+  state:S,
+  start:function(){ startGame(); },
+  selectShip:function(id){ clickShip(id); },
+  chooseFocus:function(f){ chooseFocus(f); },
+  moveTo:function(x,y){ clickMoveTile(x,y); },
+  skipMove:function(){ if(S.actionStep==='move') S.actionStep='attack'; renderAll(); },
+  attack:function(targetId){
+    var sel=getShip(S.selectedId);
+    if(!sel) return false;
+    var t=getShip(targetId);
+    if(!t || chebyshev(sel.x,sel.y,t.x,t.y)>sel.range) return false;
+    doAttack(sel.id, targetId);
+    return true;
+  },
+  skipAttack:function(){ finishShipAction(); },
+  activateShip:function(shipId, focus, destX, destY, targetId){
+    clickShip(shipId);
+    if(focus) chooseFocus(focus); else chooseFocus('none');
+    if(destX!==undefined && destX!==null) clickMoveTile(destX,destY); else { S.actionStep='attack'; renderAll(); }
+    if(targetId!==undefined && targetId!==null) this.attack(targetId); else finishShipAction();
+  },
+  endTurn:function(){ endTurn(); },
+  aiTurnFull:function(){ aiTurnFull(); },
+  forceEnd:function(result){ endGame(result||'win', '測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
