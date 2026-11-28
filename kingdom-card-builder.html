@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__KC_AC && window.__KC_AC.state==='suspended'){ window.__KC_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>王國卡牌建造</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#141022; --ink:#F2ECFF; --muted:#A398C2; --gold:#FFC83D; --red:#FF5A6B; --green:#5CE68C; --purple:#B07CFF; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #241C3B 0%, #141022 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:column; gap:6px;
+    padding:10px 56px 0 14px; z-index:4; }
+  .topbar.on{ display:flex; }
+  .topbar .row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .topbar .pill{ background:rgba(20,16,34,.78); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(20,16,34,.78); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:60px; bottom:0; display:none; flex-direction:column; padding:8px 14px 12px; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .incomeRow{ text-align:center; font-size:12px; color:var(--muted); }
+  .incomeRow b{ color:var(--green); font-family:'Fredoka',sans-serif; }
+
+  .gridWrap{ flex:1; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:7px; }
+  .tile{ border-radius:9px; background:rgba(255,255,255,.05); border:1.5px dashed rgba(255,255,255,.16);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; position:relative;
+    font-size:20px; transition:background .15s, transform .1s, border-color .15s; }
+  .tile:active{ transform:scale(.94); }
+  .tile.filled{ border-style:solid; border-color:rgba(255,255,255,.2); background:rgba(255,255,255,.07); cursor:default; }
+  .tile.target{ border-color:var(--gold); background:rgba(255,200,61,.14); }
+  .tile .nm{ font-size:7.5px; color:var(--muted); margin-top:1px; }
+
+  .handRow{ display:flex; gap:8px; }
+  .handCard{ flex:1; background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.14); border-radius:12px;
+    padding:8px 4px; text-align:center; cursor:pointer; transition:transform .1s, border-color .15s, background .15s; }
+  .handCard:active{ transform:scale(.95); }
+  .handCard.selected{ border-color:var(--gold); background:rgba(255,200,61,.14); transform:translateY(-3px); }
+  .handCard .ic{ font-size:24px; }
+  .handCard .nm{ font-family:'Fredoka',sans-serif; font-size:11.5px; font-weight:600; margin-top:2px; }
+  .handCard .inc{ font-size:10px; color:var(--green); }
+
+  .bottomRow{ display:flex; gap:8px; align-items:center; }
+  .rerollBtn{ font-family:'Fredoka',sans-serif; font-size:13px; font-weight:600; color:var(--ink);
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); padding:10px 14px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+  .rerollBtn:active{ transform:scale(.96); }
+  .rerollBtn.disabled{ opacity:.4; pointer-events:none; }
+  .hintTxt{ flex:1; text-align:center; font-size:11.5px; color:var(--muted); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:96px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:13px; font-weight:600; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .2s;
+    padding:8px 14px; border-radius:12px; background:rgba(20,16,34,.95); border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 6px 18px rgba(0,0,0,.4); transform:translateY(-6px); }
+  .flashTxt.show{ opacity:1; transform:translateY(0); }
+  .flashTxt.good{ color:var(--green); }
+  .flashTxt.bad{ color:var(--red); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(10,8,17,.92); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:22px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#2A1A40;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="row">
+      <div class="pill">回合 <b id="turnTxt">1</b>/12</div>
+      <div class="pill">💰 <b id="goldTxt">0</b></div>
+      <div class="pill">🏗️ <b id="placedTxt">0</b>/16</div>
+    </div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="incomeRow">本回合收入 <b id="incomeTxt">+0</b> / 回合</div>
+    <div class="gridWrap" id="gridWrap"></div>
+    <div class="handRow" id="handRow"></div>
+    <div class="bottomRow">
+      <div class="hintTxt" id="hintTxt">選一張卡，再點空地放置</div>
+      <button class="rerollBtn" id="btnReroll">🔄 重抽 (💰5)</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>👑 王國卡牌建造</h1>
+    <p class="sub">每回合從手牌選一張建築卡放進 4×4 王國版圖。農田、住宅、市場彼此相鄰能疊加收入，瞭望塔與城堡直接貢獻分數。12 回合後看誰的王國最繁榮！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">👑 開始建國</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2>🏆 建國完成！</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__KC_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxPlace(){ playTone(500,0.07,'triangle',0.12,750); }
+function sfxReroll(){ playTone(400,0.1,'square',0.08,250); }
+function sfxBad(){ playTone(220,0.2,'sawtooth',0.1,90); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+
+function loadBest(){ try{ var v=localStorage.getItem('kc_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('kc_best', String(v)); }catch(e){} }
+
+var CARD_TYPES={
+  farm:{icon:'🌾', name:'農田', income:2, flat:0, synergy:{house:1}},
+  house:{icon:'🏠', name:'住宅', income:1, flat:0, synergy:{farm:1, market:1}},
+  market:{icon:'🏪', name:'市場', income:3, flat:0, synergy:{house:2}},
+  tower:{icon:'🗼', name:'瞭望塔', income:0, flat:5, synergy:{}},
+  park:{icon:'🌳', name:'公園', income:0, flat:0, synergy:{}, synergyAny:1},
+  castle:{icon:'🏰', name:'城堡', income:2, flat:10, synergy:{}, rare:true}
+};
+var DECK_WEIGHTS=[['farm',5],['house',5],['market',4],['tower',4],['park',4],['castle',1]];
+var GRID_SIZE=4, TOTAL_TILES=16, TOTAL_TURNS=12;
+
+function weightedDraw(){
+  var total=DECK_WEIGHTS.reduce(function(a,w){return a+w[1];},0);
+  var r=Math.random()*total;
+  for(var i=0;i<DECK_WEIGHTS.length;i++){
+    r-=DECK_WEIGHTS[i][1];
+    if(r<=0) return DECK_WEIGHTS[i][0];
+  }
+  return DECK_WEIGHTS[0][0];
+}
+function drawHand(){ return [weightedDraw(), weightedDraw(), weightedDraw()]; }
+
+function S0(){
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    turn:1,
+    gold:0,
+    tiles:new Array(TOTAL_TILES).fill(null), // key string
+    hand:drawHand(),
+    selectedHand:-1,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function neighborsOf(i){
+  var r=Math.floor(i/GRID_SIZE), c=i%GRID_SIZE;
+  var out=[];
+  if(r>0) out.push(i-GRID_SIZE);
+  if(r<GRID_SIZE-1) out.push(i+GRID_SIZE);
+  if(c>0) out.push(i-1);
+  if(c<GRID_SIZE-1) out.push(i+1);
+  return out;
+}
+
+function computeIncome(){
+  var total=0;
+  for(var i=0;i<TOTAL_TILES;i++){
+    var key=S.tiles[i];
+    if(!key) continue;
+    var def=CARD_TYPES[key];
+    total+=def.income;
+    var nbs=neighborsOf(i);
+    nbs.forEach(function(n){
+      var nk=S.tiles[n];
+      if(!nk) return;
+      if(def.synergy && def.synergy[nk]) total+=def.synergy[nk];
+      if(def.synergyAny) total+=def.synergyAny;
+    });
+  }
+  return total;
+}
+
+function flatScoreTotal(){
+  var t=0;
+  S.tiles.forEach(function(k){ if(k) t+=CARD_TYPES[k].flat; });
+  return t;
+}
+
+function placedCount(){ return S.tiles.filter(function(t){return t;}).length; }
+
+function renderHUD(){
+  $('turnTxt').textContent=String(Math.min(S.turn,TOTAL_TURNS));
+  $('goldTxt').textContent=String(S.gold);
+  $('placedTxt').textContent=String(placedCount());
+  var inc=computeIncome();
+  $('incomeTxt').textContent=(inc>=0?'+':'')+inc;
+}
+
+function renderGrid(){
+  var gw=$('gridWrap');
+  gw.innerHTML='';
+  for(var i=0;i<TOTAL_TILES;i++){
+    var key=S.tiles[i];
+    var div=document.createElement('div');
+    var isTarget = (!key && S.selectedHand>=0);
+    div.className='tile'+(key?' filled':'')+(isTarget?' target':'');
+    if(key){
+      var def=CARD_TYPES[key];
+      div.innerHTML='<div>'+def.icon+'</div><div class="nm">'+def.name+'</div>';
+    } else {
+      div.innerHTML='<div style="color:var(--muted)">·</div>';
+    }
+    div.addEventListener('click', (function(idx){ return function(){ onTileClick(idx); }; })(i));
+    gw.appendChild(div);
+  }
+}
+
+function renderHand(){
+  var hr=$('handRow');
+  hr.innerHTML='';
+  S.hand.forEach(function(key,idx){
+    var def=CARD_TYPES[key];
+    var div=document.createElement('div');
+    div.className='handCard'+(S.selectedHand===idx?' selected':'');
+    var descBits=[];
+    if(def.income) descBits.push('+'+def.income+'💰');
+    if(def.flat) descBits.push('+'+def.flat+'分');
+    div.innerHTML='<div class="ic">'+def.icon+'</div><div class="nm">'+def.name+'</div><div class="inc">'+descBits.join(' ')+'</div>';
+    div.addEventListener('click', function(i){ return function(){ selectHand(i); }; }(idx));
+    hr.appendChild(div);
+  });
+}
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt show '+(cls||'');
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 1400);
+}
+
+function selectHand(idx){
+  if(S.phase!=='playing') return;
+  S.selectedHand = (S.selectedHand===idx) ? -1 : idx;
+  renderHand(); renderGrid();
+}
+
+function onTileClick(i){
+  if(S.phase!=='playing') return;
+  if(S.tiles[i]) return;
+  if(S.selectedHand<0){ flash('先選一張手牌', 'bad'); return; }
+  placeCard(i, S.hand[S.selectedHand]);
+}
+
+function placeCard(tileIdx, key){
+  S.tiles[tileIdx]=key;
+  S.selectedHand=-1;
+  sfxPlace();
+  var inc=computeIncome();
+  S.gold+=inc;
+  S.turn++;
+  S.hand=drawHand();
+  renderHUD(); renderGrid(); renderHand();
+  checkEnd();
+}
+
+function reroll(){
+  if(S.phase!=='playing') return;
+  if(S.gold<5){ flash('金幣不足，無法重抽', 'bad'); sfxBad(); return; }
+  S.gold-=5;
+  S.hand=drawHand();
+  S.selectedHand=-1;
+  sfxReroll();
+  renderHUD(); renderHand(); renderGrid();
+}
+
+function checkEnd(){
+  if(S.turn>TOTAL_TURNS || placedCount()>=TOTAL_TILES){
+    endGame();
+  }
+}
+
+function endGame(){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var finalScore = S.gold + flatScoreTotal();
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = finalScore>=90 ? 3 : (finalScore>=55 ? 2 : 1);
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent='最終分數 '+finalScore+'（金幣 '+S.gold+' ＋建築分 '+flatScoreTotal()+'）'+(isNew?'　🎉創下最佳紀錄！':'');
+  sfxWin();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderHUD(); renderGrid(); renderHand();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnReroll').addEventListener('click', reroll);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+window.__KC = {
+  state:S,
+  start:function(){ startGame(); },
+  selectCard:function(idx){ selectHand(idx); },
+  placeAt:function(tileIdx){ onTileClick(tileIdx); },
+  placeDirect:function(tileIdx,key){ placeCard(tileIdx,key); },
+  reroll:function(){ reroll(); },
+  computeIncome:function(){ return computeIncome(); },
+  forceEnd:function(){ endGame(); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
