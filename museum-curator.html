@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__MC_AC && window.__MC_AC.state==='suspended'){ window.__MC_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>美術館策展人</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#1A1620; --ink:#F3EEF8; --muted:#A79AC0; --gold:#FFC83D; --red:#FF5A6B; --green:#5CE68C; --purple:#B68CFF; --pink:#FF8CD6; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #27203A 0%, #1A1620 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:4; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(26,22,32,.8); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(26,22,32,.8); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:54px; bottom:0; display:none; flex-direction:column; padding:6px 12px 10px; gap:8px; overflow-y:auto; }
+  .stage.on{ display:flex; }
+
+  .secLabel{ font-size:11px; color:var(--muted); padding-left:2px; }
+
+  .cardRow{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 4px; min-height:92px; }
+  .artCard{ flex:0 0 auto; width:76px; height:92px; border-radius:11px; background:rgba(255,255,255,.06);
+    border:1.5px solid rgba(255,255,255,.14); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2px; cursor:pointer; position:relative; padding:4px; transition:transform .1s; font-size:10.5px; text-align:center; }
+  .artCard:active{ transform:scale(.93); }
+  .artCard.selected{ outline:2px solid var(--gold); outline-offset:-2px; background:rgba(255,200,61,.12); }
+  .artCard.disabled{ opacity:.35; }
+  .artCard .aIcon{ font-size:22px; }
+  .artCard .aName{ font-size:9.5px; color:var(--muted); line-height:1.2; }
+  .artCard .aPrice{ font-size:11px; font-weight:700; color:var(--gold); }
+  .artCard .aValue{ font-size:9.5px; color:var(--green); }
+
+  .roomBox{ border-radius:12px; background:rgba(255,255,255,.04); border:1.5px solid rgba(255,255,255,.1); padding:8px; }
+  .roomHead{ font-size:12px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:5px; }
+  .roomSlots{ display:flex; gap:6px; }
+  .slot{ flex:1; height:62px; border-radius:9px; background:rgba(255,255,255,.05); border:1.5px dashed rgba(255,255,255,.16);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; font-size:9.5px; text-align:center; position:relative; }
+  .slot.filled{ border-style:solid; }
+  .slot.filled.match{ border-color:var(--green); background:rgba(92,230,140,.12); }
+  .slot.filled.nomatch{ border-color:rgba(255,255,255,.25); }
+  .slot.assignable{ outline:2px solid var(--gold); outline-offset:-2px; }
+  .slot .sIcon{ font-size:20px; }
+
+  .ctrlRow{ display:flex; gap:10px; padding:4px 0 2px; }
+  .ctrlBtn{ flex:1; font-family:'Fredoka',sans-serif; font-size:14px; font-weight:600; color:#241A33;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:11px 8px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 16px rgba(255,200,61,.28); }
+  .ctrlBtn:active{ transform:scale(.96); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:270px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:15px; font-weight:700; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .25s;
+    transform:scale(.8); }
+  .flashTxt.show{ opacity:1; transform:scale(1); }
+  .flashTxt.good{ color:var(--green); text-shadow:0 2px 14px rgba(92,230,140,.5); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 2px 14px rgba(255,90,107,.5); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(10,6,14,.92); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:21px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#241A33;
+    background:linear-gradient(135deg,var(--purple),#e3cfff); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(182,140,255,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="pill">🗓 第 <b id="seasonTxt">1</b>/6 季</div>
+    <div class="pill">💰 <b id="budgetTxt">100</b></div>
+    <div class="pill">⭐ <b id="repTxt">0</b></div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="secLabel">🖼️ 本季市場（點擊購買）</div>
+    <div class="cardRow" id="marketRow"></div>
+
+    <div class="secLabel">📦 庫存（點選後點展廳空位展出）</div>
+    <div class="cardRow" id="invRow"></div>
+
+    <div class="secLabel">🏛️ 展廳</div>
+    <div id="roomsWrap" style="display:flex; flex-direction:column; gap:7px;"></div>
+
+    <div class="ctrlRow">
+      <button class="ctrlBtn" id="btnEndSeason">結束本季 →</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🖼️ 美術館策展人</h1>
+    <p class="sub">每季從市場購入作品，佈展到 3 間主題展廳中。作品風格或情緒符合展廳主題就能持續累積聲望，6 季過後比拼總聲望加剩餘預算！</p>
+    <div class="stat">最佳總分 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🎨 開幕策展</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2>🏆 策展季圓滿落幕</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__MC_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxClick(){ playTone(480,0.05,'square',0.08,620); }
+function sfxBuy(){ playTone(392,0.06,'triangle',0.11); }
+function sfxPlace(){ playTone(523,0.07,'triangle',0.13); setTimeout(function(){playTone(659,0.08,'triangle',0.13);},80); }
+function sfxSeason(){ playTone(440,0.08,'triangle',0.12); setTimeout(function(){playTone(587,0.1,'triangle',0.13);},100); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+
+function loadBest(){ try{ var v=localStorage.getItem('mc_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('mc_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var STYLES=['古典','印象','抽象','普普','超現實'];
+var MOODS=['平靜','熱情','神秘','憂鬱'];
+var STYLE_ICON={ '古典':'🏛️','印象':'🌅','抽象':'🌀','普普':'🥫','超現實':'🌙' };
+var ROOM_THEMES=[
+  { type:'style', value:'印象', icon:'🌅', name:'印象廳' },
+  { type:'mood', value:'熱情', icon:'🔥', name:'熱情廳' },
+  { type:'style', value:'抽象', icon:'🌀', name:'抽象廳' }
+];
+var SEASONS=6, SLOTS_PER_ROOM=3, SEED=88301, SEASON_STIPEND=40, MARKET_SIZE=4;
+
+function genArtworks(){
+  var rng=mulberry32(SEED);
+  var list=[];
+  var total=SEASONS*MARKET_SIZE;
+  for(var i=0;i<total;i++){
+    var style=STYLES[Math.floor(rng()*STYLES.length)];
+    var mood=MOODS[Math.floor(rng()*MOODS.length)];
+    list.push({
+      id:i,
+      style:style, mood:mood,
+      name:style+mood+'之作',
+      icon:STYLE_ICON[style],
+      price:15+Math.floor(rng()*21),
+      value:10+Math.floor(rng()*21),
+      bought:false
+    });
+  }
+  return list;
+}
+
+function matchesTheme(art, theme){
+  if(theme.type==='style') return art.style===theme.value;
+  return art.mood===theme.value;
+}
+
+function S0(){
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    season:1,
+    budget:100,
+    reputation:0,
+    artworks:genArtworks(),
+    inventory:[],
+    rooms:ROOM_THEMES.map(function(th){ return { theme:th, slots:new Array(SLOTS_PER_ROOM).fill(null) }; }),
+    selectedId:null,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function currentMarket(){
+  var start=(S.season-1)*MARKET_SIZE;
+  return S.artworks.slice(start, start+MARKET_SIZE);
+}
+
+function renderHUD(){
+  $('seasonTxt').textContent=String(Math.min(S.season,SEASONS));
+  $('budgetTxt').textContent=String(S.budget);
+  $('repTxt').textContent=String(S.reputation);
+}
+
+function renderMarket(){
+  var row=$('marketRow');
+  row.innerHTML='';
+  currentMarket().forEach(function(a){
+    var div=document.createElement('div');
+    div.className='artCard'+(a.bought?' disabled':'');
+    div.innerHTML='<span class="aIcon">'+a.icon+'</span><span class="aName">'+a.name+'</span>'+
+      '<span class="aPrice">💰'+a.price+'</span><span class="aValue">值 '+a.value+'</span>';
+    if(!a.bought){ div.addEventListener('click', (function(id){ return function(){ buyArtwork(id); }; })(a.id)); }
+    row.appendChild(div);
+  });
+}
+
+function renderInventory(){
+  var row=$('invRow');
+  row.innerHTML='';
+  S.inventory.forEach(function(a){
+    var div=document.createElement('div');
+    div.className='artCard'+(S.selectedId===a.id?' selected':'');
+    div.innerHTML='<span class="aIcon">'+a.icon+'</span><span class="aName">'+a.name+'</span>'+
+      '<span class="aValue">值 '+a.value+'</span>';
+    div.addEventListener('click', (function(id){ return function(){ clickInventory(id); }; })(a.id));
+    row.appendChild(div);
+  });
+}
+
+function renderRooms(){
+  var wrap=$('roomsWrap');
+  wrap.innerHTML='';
+  S.rooms.forEach(function(room, ri){
+    var box=document.createElement('div');
+    box.className='roomBox';
+    var head=document.createElement('div');
+    head.className='roomHead';
+    head.innerHTML=room.theme.icon+' '+room.theme.name+'　<span style="color:var(--muted);font-weight:400;font-size:10.5px">主題：'+(room.theme.type==='style'?'風格':'情緒')+' '+room.theme.value+'</span>';
+    box.appendChild(head);
+    var slotsDiv=document.createElement('div');
+    slotsDiv.className='roomSlots';
+    room.slots.forEach(function(art, si){
+      var sd=document.createElement('div');
+      var cls='slot';
+      if(art){ cls+=' filled '+(matchesTheme(art,room.theme)?'match':'nomatch'); }
+      else if(S.selectedId!==null){ cls+=' assignable'; }
+      sd.className=cls;
+      sd.innerHTML = art ? ('<span class="sIcon">'+art.icon+'</span><span>'+art.name+'</span>') : '<span>空位</span>';
+      sd.addEventListener('click', (function(ri2,si2){ return function(){ clickSlot(ri2,si2); }; })(ri,si));
+      slotsDiv.appendChild(sd);
+    });
+    box.appendChild(slotsDiv);
+    wrap.appendChild(box);
+  });
+}
+
+function renderAll(){ renderHUD(); renderMarket(); renderInventory(); renderRooms(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 1200);
+}
+
+function buyArtwork(id){
+  if(S.phase!=='playing') return;
+  var a=S.artworks[id];
+  if(a.bought || S.budget<a.price) return;
+  a.bought=true;
+  S.budget-=a.price;
+  S.inventory.push(a);
+  sfxBuy();
+  renderAll();
+}
+
+function clickInventory(id){
+  if(S.phase!=='playing') return;
+  S.selectedId = (S.selectedId===id) ? null : id;
+  sfxClick();
+  renderInventory(); renderRooms();
+}
+
+function clickSlot(roomIdx, slotIdx){
+  if(S.phase!=='playing') return;
+  var room=S.rooms[roomIdx];
+  if(room.slots[slotIdx]) return; // occupied
+  if(S.selectedId===null) return;
+  placeArtwork(S.selectedId, roomIdx, slotIdx);
+}
+
+function placeArtwork(artId, roomIdx, slotIdx){
+  var room=S.rooms[roomIdx];
+  if(room.slots[slotIdx]) return false;
+  var wi=-1;
+  for(var i=0;i<S.inventory.length;i++){ if(S.inventory[i].id===artId){ wi=i; break; } }
+  if(wi<0) return false;
+  var art=S.inventory[wi];
+  S.inventory.splice(wi,1);
+  room.slots[slotIdx]=art;
+  S.selectedId=null;
+  sfxPlace();
+  renderAll();
+  return true;
+}
+
+function computeSeasonReputation(){
+  var total=0;
+  S.rooms.forEach(function(room){
+    var matched=room.slots.filter(function(a){ return a && matchesTheme(a,room.theme); });
+    var sumVal=matched.reduce(function(s,a){ return s+a.value; },0);
+    var full = room.slots.every(function(a){ return a!==null; });
+    var allMatch = full && matched.length===SLOTS_PER_ROOM;
+    total += sumVal + (allMatch ? 15 : 0);
+  });
+  return total;
+}
+
+function endSeason(){
+  if(S.phase!=='playing') return;
+  var gained=computeSeasonReputation();
+  S.reputation += gained;
+  flash('⭐ 本季聲望 +'+gained, gained>0?'good':'bad');
+  sfxSeason();
+  S.season += 1;
+  if(S.season>SEASONS){
+    renderHUD();
+    endGame();
+    return;
+  }
+  S.budget += SEASON_STIPEND;
+  S.selectedId=null;
+  renderAll();
+}
+
+function endGame(){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var finalScore = S.reputation + S.budget;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = finalScore>=220 ? 3 : (finalScore>=130 ? 2 : 1);
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent='總聲望 '+S.reputation+'　剩餘預算 💰'+S.budget+'　最終總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  sfxWin();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnEndSeason').addEventListener('click', endSeason);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+window.__MC = {
+  state:S,
+  start:function(){ startGame(); },
+  buy:function(id){ buyArtwork(id); },
+  place:function(artId,roomIdx,slotIdx){ return placeArtwork(artId,roomIdx,slotIdx); },
+  endSeason:function(){ endSeason(); },
+  forceEnd:function(){ endGame(); },
+  isGameOver:function(){ return S.phase==='win'; },
+  computeSeasonReputation:function(){ return computeSeasonReputation(); }
+};
+</script>
+</body>
+</html>
