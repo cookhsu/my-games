@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__FL_AC && window.__FL_AC.state==='suspended'){ window.__FL_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>工廠流水線排程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#15131E; --ink:#F0ECFF; --muted:#9C92B8; --gold:#FFC83D; --red:#FF5A6B; --green:#5CE68C; --orange:#FF9F4D; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #241F33 0%, #15131E 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:column; gap:6px;
+    padding:10px 56px 0 14px; z-index:4; }
+  .topbar.on{ display:flex; }
+  .topbar .row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .topbar .pill{ background:rgba(21,19,30,.8); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(21,19,30,.8); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:60px; bottom:0; display:none; flex-direction:column; padding:10px 14px 14px; gap:12px; }
+  .stage.on{ display:flex; }
+
+  .orderCard{ background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:14px; padding:10px 12px; }
+  .orderCard .ot{ font-size:11px; color:var(--muted); margin-bottom:5px; }
+  .orderSeq{ display:flex; align-items:center; gap:6px; font-size:22px; }
+  .orderSeq .arrow{ font-size:14px; color:var(--muted); }
+  .orderReward{ font-size:11.5px; color:var(--gold); margin-top:5px; }
+
+  .timeBarWrap{ height:8px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .timeBarFill{ height:100%; background:linear-gradient(90deg,var(--green),var(--gold)); transition:width .1s linear; }
+  .timeBarFill.warn{ background:linear-gradient(90deg,var(--orange),var(--red)); }
+
+  .lineLabel{ font-size:11px; color:var(--muted); text-align:center; }
+  .lineRow{ display:flex; gap:6px; justify-content:center; }
+  .slot{ width:48px; height:58px; border-radius:10px; background:rgba(255,255,255,.05); border:1.5px dashed rgba(255,255,255,.18);
+    display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer; position:relative; transition:transform .1s, background .15s; }
+  .slot:active{ transform:scale(.92); }
+  .slot.filled{ border-style:solid; border-color:rgba(255,255,255,.26); background:rgba(255,255,255,.08); }
+  .slot .idx{ position:absolute; top:2px; left:4px; font-size:8px; color:var(--muted); }
+
+  .flowArrows{ text-align:center; color:var(--muted); font-size:13px; letter-spacing:2px; }
+
+  .shipBtn{ font-family:'Fredoka',sans-serif; font-size:16px; font-weight:600; color:#1E1930;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:13px 10px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); }
+  .shipBtn:active{ transform:scale(.97); }
+
+  .resultTxt{ position:absolute; left:20px; right:20px; top:260px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:16px; font-weight:700; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .25s;
+    transform:scale(.8); }
+  .resultTxt.show{ opacity:1; transform:scale(1); }
+  .resultTxt.good{ color:var(--green); text-shadow:0 2px 14px rgba(92,230,140,.5); }
+  .resultTxt.bad{ color:var(--red); text-shadow:0 2px 14px rgba(255,90,107,.5); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(10,8,16,.92); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:22px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#1E1930;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+
+  .legend{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; font-size:10px; color:var(--muted); }
+  .legend span{ display:inline-flex; align-items:center; gap:3px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="row">
+      <div class="pill">📦 <b id="orderTxt">1</b>/15</div>
+      <div class="pill">💰 <b id="goldTxt">0</b></div>
+      <div class="pill">✅ <b id="successTxt">0</b></div>
+    </div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="resultTxt" id="resultTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="orderCard">
+      <div class="ot">本單需求（依序完成）</div>
+      <div class="orderSeq" id="orderSeq"></div>
+      <div class="orderReward" id="orderReward"></div>
+    </div>
+
+    <div class="timeBarWrap"><div class="timeBarFill" id="timeBarFill"></div></div>
+
+    <div class="lineLabel">點擊機台切換種類，排出正確加工順序</div>
+    <div class="flowArrows">🏭 原料 → → → → → 📤 出貨</div>
+    <div class="lineRow" id="lineRow"></div>
+
+    <div class="legend" id="legend"></div>
+
+    <button class="shipBtn" id="btnShip">🚚 提前出貨</button>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🏭 工廠流水線排程</h1>
+    <p class="sub">6 個機台格任你配置：切割、上色、焊接、包裝、拋光。每張訂單都有指定的加工順序，點機台切換種類排出正確順序，時間到自動出貨，愈早出貨獎金愈高！</p>
+    <div class="stat">最佳金幣 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🏭 開始排程</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2>🏆 生產線圓滿收工！</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__FL_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxClick(){ playTone(500,0.05,'square',0.08,650); }
+function sfxGood(){ playTone(523,0.07,'triangle',0.13); setTimeout(function(){playTone(659,0.09,'triangle',0.14);},90); }
+function sfxBad(){ playTone(220,0.22,'sawtooth',0.12,90); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+
+function loadBest(){ try{ var v=localStorage.getItem('fl_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('fl_best', String(v)); }catch(e){} }
+
+var MACHINES={
+  cut:{icon:'✂️', name:'切割'},
+  paint:{icon:'🎨', name:'上色'},
+  weld:{icon:'🔧', name:'焊接'},
+  pack:{icon:'📦', name:'包裝'},
+  polish:{icon:'✨', name:'拋光'}
+};
+var CYCLE_ORDER=[null,'cut','paint','weld','pack','polish'];
+var LINE_LEN=6, TOTAL_ORDERS=15, ORDER_TIME=10;
+
+function genRecipe(orderIdx){
+  var pool, steps;
+  if(orderIdx<=5){ pool=['cut','paint','pack']; steps=2; }
+  else if(orderIdx<=10){ pool=['cut','paint','weld','pack']; steps=(Math.random()<0.5?2:3); }
+  else { pool=['cut','paint','weld','pack','polish']; steps=3; }
+  var shuffled=pool.slice().sort(function(){ return Math.random()-0.5; });
+  return shuffled.slice(0,steps);
+}
+
+function S0(){
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    orderIdx:1,
+    gold:0,
+    success:0,
+    line:new Array(LINE_LEN).fill(null),
+    recipe:genRecipe(1),
+    timeLeft:ORDER_TIME,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('orderTxt').textContent=String(Math.min(S.orderIdx,TOTAL_ORDERS));
+  $('goldTxt').textContent=String(S.gold);
+  $('successTxt').textContent=String(S.success);
+}
+
+function renderOrder(){
+  var seq=$('orderSeq');
+  seq.innerHTML=S.recipe.map(function(key,i){
+    var m=MACHINES[key];
+    return (i>0?'<span class="arrow">→</span>':'')+'<span title="'+m.name+'">'+m.icon+'</span>';
+  }).join('');
+  var reward=20*S.recipe.length;
+  $('orderReward').textContent='基本獎金 💰'+reward+'　越早出貨加成越多';
+}
+
+function renderLine(){
+  var lr=$('lineRow');
+  lr.innerHTML='';
+  for(var i=0;i<LINE_LEN;i++){
+    var key=S.line[i];
+    var div=document.createElement('div');
+    div.className='slot'+(key?' filled':'');
+    div.innerHTML='<span class="idx">'+(i+1)+'</span>'+(key?MACHINES[key].icon:'');
+    div.addEventListener('click', (function(idx){ return function(){ cycleSlot(idx); }; })(i));
+    lr.appendChild(div);
+  }
+}
+
+function renderLegend(){
+  var lg=$('legend');
+  lg.innerHTML=Object.keys(MACHINES).map(function(k){
+    var m=MACHINES[k];
+    return '<span>'+m.icon+m.name+'</span>';
+  }).join('');
+}
+
+function renderTimeBar(){
+  var pct=Math.max(0, S.timeLeft/ORDER_TIME*100);
+  var fill=$('timeBarFill');
+  fill.style.width=pct+'%';
+  fill.className='timeBarFill'+(S.timeLeft<4?' warn':'');
+}
+
+function cycleSlot(i){
+  if(S.phase!=='playing') return;
+  var cur=S.line[i];
+  var idx=CYCLE_ORDER.indexOf(cur);
+  var next=CYCLE_ORDER[(idx+1)%CYCLE_ORDER.length];
+  S.line[i]=next;
+  sfxClick();
+  renderLine();
+}
+
+function evaluateLine(){
+  var reqIdx=0;
+  for(var i=0;i<LINE_LEN;i++){
+    var m=S.line[i];
+    if(!m) continue;
+    if(reqIdx<S.recipe.length && m===S.recipe[reqIdx]) reqIdx++;
+  }
+  return reqIdx>=S.recipe.length;
+}
+
+function showResult(msg, cls){
+  var el=$('resultTxt');
+  el.textContent=msg;
+  el.className='resultTxt show '+cls;
+  clearTimeout(showResult._t);
+  showResult._t=setTimeout(function(){ el.classList.remove('show'); }, 1000);
+}
+
+function ship(manual){
+  if(S.phase!=='playing') return;
+  var success=evaluateLine();
+  if(success){
+    var base=20*S.recipe.length;
+    var bonus = manual ? Math.floor(S.timeLeft)*2 : 0;
+    var total=base+bonus;
+    S.gold+=total;
+    S.success++;
+    showResult('✅ 出貨成功！+'+total, 'good');
+    sfxGood();
+  } else {
+    showResult('❌ 加工順序錯誤', 'bad');
+    sfxBad();
+  }
+  S.orderIdx++;
+  if(S.orderIdx>TOTAL_ORDERS){
+    renderHUD();
+    endGame();
+    return;
+  }
+  S.recipe=genRecipe(S.orderIdx);
+  S.timeLeft=ORDER_TIME;
+  renderHUD(); renderOrder(); renderTimeBar();
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  S.timeLeft-=dt;
+  if(S.timeLeft<=0){
+    S.timeLeft=0;
+    renderTimeBar();
+    ship(false);
+    return;
+  }
+  renderTimeBar();
+}
+
+function endGame(){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var isNew = S.best===null || S.gold>S.best;
+  if(isNew){ S.best=S.gold; saveBest(S.gold); }
+  var rate=S.success/TOTAL_ORDERS;
+  var stars = rate>=0.9 ? 3 : (rate>=0.6 ? 2 : 1);
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent='完成 '+S.success+'/'+TOTAL_ORDERS+' 張訂單，共賺 💰'+S.gold+(isNew?'　🎉創下最佳紀錄！':'');
+  sfxWin();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderHUD(); renderOrder(); renderLine(); renderLegend(); renderTimeBar();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnShip').addEventListener('click', function(){ ship(true); });
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing') updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__FL = {
+  state:S,
+  start:function(){ startGame(); },
+  cycleSlot:function(i){ cycleSlot(i); },
+  setSlot:function(i,key){ S.line[i]=key; renderLine(); },
+  ship:function(manual){ ship(manual!==false); },
+  evaluateLine:function(){ return evaluateLine(); },
+  forceEnd:function(){ endGame(); },
+  isGameOver:function(){ return S.phase==='win'; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  }
+};
+</script>
+</body>
+</html>
