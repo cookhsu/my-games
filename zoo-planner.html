@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__ZP_AC && window.__ZP_AC.state==='suspended'){ window.__ZP_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>動物園規劃師</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#0F1A10; --ink:#EAFCEA; --muted:#8FAE8F; --gold:#FFC83D; --red:#FF5A6B; --green:#5CE68C; --brown:#C9924B; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #1A2E1A 0%, #0F1A10 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:column; gap:6px;
+    padding:10px 56px 0 14px; z-index:4; }
+  .topbar.on{ display:flex; }
+  .topbar .row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .topbar .pill{ background:rgba(15,26,16,.8); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(15,26,16,.8); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:58px; bottom:0; display:none; flex-direction:column; padding:6px 10px 10px; gap:6px; }
+  .stage.on{ display:flex; }
+
+  .gridWrap{ flex:1; display:grid; grid-template-columns:repeat(6,1fr); gap:3px; background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:5px; min-height:0; }
+  .tile{ border-radius:6px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative;
+    font-size:15px; transition:background .15s, transform .1s; }
+  .tile:active{ transform:scale(.92); }
+  .tile.entrance{ background:rgba(255,200,61,.22); border-color:var(--gold); }
+  .tile.path{ background:rgba(201,146,75,.22); border-color:rgba(201,146,75,.5); }
+  .tile.animal{ background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.22); }
+  .tile.animal.reachable{ box-shadow:inset 0 0 0 2px var(--green); }
+  .tile.animal.unreachable{ opacity:.45; }
+
+  .toolRow{ display:flex; gap:5px; overflow-x:auto; padding-bottom:2px; }
+  .toolBtn{ flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:1px;
+    background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.14); border-radius:10px;
+    padding:6px 8px; cursor:pointer; min-width:46px; }
+  .toolBtn:active{ transform:scale(.94); }
+  .toolBtn.selected{ border-color:var(--gold); background:rgba(255,200,61,.14); }
+  .toolBtn .ic{ font-size:18px; }
+  .toolBtn .co{ font-size:9.5px; color:var(--muted); }
+  .toolBtn.disabled{ opacity:.4; }
+
+  .bottomRow{ display:flex; gap:8px; align-items:center; }
+  .endDayBtn{ flex:1; font-family:'Fredoka',sans-serif; font-size:14px; font-weight:600; color:#102410;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:11px 10px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); }
+  .endDayBtn:active{ transform:scale(.97); }
+  .hintTxt{ font-size:10.5px; color:var(--muted); text-align:center; }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:96px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:13px; font-weight:600; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .2s;
+    padding:8px 14px; border-radius:12px; background:rgba(15,26,16,.95); border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 6px 18px rgba(0,0,0,.4); transform:translateY(-6px); }
+  .flashTxt.show{ opacity:1; transform:translateY(0); }
+  .flashTxt.good{ color:var(--green); }
+  .flashTxt.bad{ color:var(--red); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(8,14,8,.92); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:22px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#102410;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="row">
+      <div class="pill">第 <b id="dayTxt">1</b>/10 天</div>
+      <div class="pill">💰 <b id="goldTxt">250</b></div>
+      <div class="pill">🐾 <b id="speciesTxt">0</b>/6</div>
+    </div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="gridWrap" id="gridWrap"></div>
+    <div class="toolRow" id="toolRow"></div>
+    <div class="bottomRow">
+      <button class="endDayBtn" id="btnEndDay">🌙 結束這天 →</button>
+    </div>
+    <div class="hintTxt">鋪設步道連接入口與獸欄，讓遊客能走到每種動物</div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🦁 動物園規劃師</h1>
+    <p class="sub">在 6×6 園區鋪設步道，把各種動物欄舍跟入口連起來。沒接到路的獸欄遊客走不到，賺不到錢！經營 10 天，衝出最繁榮的動物園。</p>
+    <div class="stat">最佳資產 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🏗️ 開始規劃</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2>🏆 動物園開幕成功！</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__ZP_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxBuild(){ playTone(500,0.06,'triangle',0.1,700); }
+function sfxBad(){ playTone(220,0.2,'sawtooth',0.1,90); }
+function sfxDay(){ playTone(440,0.08,'sine',0.1,660); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+
+function loadBest(){ try{ var v=localStorage.getItem('zp_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('zp_best', String(v)); }catch(e){} }
+
+var GRID_W=6, GRID_H=6, TOTAL=GRID_W*GRID_H;
+var ENTRANCE_IDX=2; // row0,col2
+var TOTAL_DAYS=10;
+
+var TOOLS={
+  path:{icon:'🛤️', name:'步道', cost:5, type:'path'},
+  lion:{icon:'🦁', name:'獅子', cost:70, type:'animal'},
+  elephant:{icon:'🐘', name:'大象', cost:90, type:'animal'},
+  panda:{icon:'🐼', name:'貓熊', cost:100, type:'animal'},
+  giraffe:{icon:'🦒', name:'長頸鹿', cost:60, type:'animal'},
+  penguin:{icon:'🐧', name:'企鵝', cost:50, type:'animal'},
+  monkey:{icon:'🐒', name:'猴子', cost:40, type:'animal'}
+};
+var TOOL_ORDER=['path','monkey','penguin','giraffe','lion','elephant','panda'];
+
+function S0(){
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    day:1,
+    gold:250,
+    tiles:new Array(TOTAL).fill(null), // {key,type}
+    selectedTool:'path',
+    everReached:{},
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function neighborsOf(i){
+  var r=Math.floor(i/GRID_W), c=i%GRID_W;
+  var out=[];
+  if(r>0) out.push(i-GRID_W);
+  if(r<GRID_H-1) out.push(i+GRID_W);
+  if(c>0) out.push(i-1);
+  if(c<GRID_W-1) out.push(i+1);
+  return out;
+}
+
+function computeConnected(){
+  var visited={};
+  visited[ENTRANCE_IDX]=true;
+  var queue=[ENTRANCE_IDX];
+  while(queue.length){
+    var cur=queue.shift();
+    neighborsOf(cur).forEach(function(n){
+      if(visited[n]) return;
+      var t=S.tiles[n];
+      if(n===ENTRANCE_IDX || (t && t.type==='path')){
+        visited[n]=true;
+        queue.push(n);
+      }
+    });
+  }
+  return visited;
+}
+
+function reachableSpecies(){
+  var connected=computeConnected();
+  var species={};
+  for(var i=0;i<TOTAL;i++){
+    var t=S.tiles[i];
+    if(t && t.type==='animal'){
+      var ok=neighborsOf(i).some(function(n){ return connected[n]; });
+      if(ok) species[t.key]=true;
+    }
+  }
+  return species;
+}
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt show '+(cls||'');
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 1400);
+}
+
+function renderHUD(){
+  $('dayTxt').textContent=String(Math.min(S.day,TOTAL_DAYS));
+  $('goldTxt').textContent=String(S.gold);
+  $('speciesTxt').textContent=String(Object.keys(S.everReached).length);
+}
+
+function renderGrid(){
+  var species=reachableSpecies();
+  var connected=computeConnected();
+  var gw=$('gridWrap');
+  gw.innerHTML='';
+  for(var i=0;i<TOTAL;i++){
+    var t=S.tiles[i];
+    var div=document.createElement('div');
+    var cls='tile';
+    if(i===ENTRANCE_IDX) cls+=' entrance';
+    else if(t && t.type==='path') cls+=' path';
+    else if(t && t.type==='animal'){
+      cls+=' animal '+(species[t.key] ? 'reachable' : 'unreachable');
+    }
+    div.className=cls;
+    if(i===ENTRANCE_IDX) div.innerHTML='🚪';
+    else if(t) div.innerHTML=TOOLS[t.key].icon;
+    div.addEventListener('click', (function(idx){ return function(){ onTileClick(idx); }; })(i));
+    gw.appendChild(div);
+  }
+}
+
+function renderTools(){
+  var tr=$('toolRow');
+  tr.innerHTML='';
+  TOOL_ORDER.forEach(function(key){
+    var def=TOOLS[key];
+    var div=document.createElement('div');
+    var afford=S.gold>=def.cost;
+    div.className='toolBtn'+(S.selectedTool===key?' selected':'')+(afford?'':' disabled');
+    div.innerHTML='<div class="ic">'+def.icon+'</div><div class="co">'+def.cost+'</div>';
+    div.addEventListener('click', function(k){ return function(){ S.selectedTool=k; renderTools(); }; }(key));
+    tr.appendChild(div);
+  });
+}
+
+function onTileClick(i){
+  if(S.phase!=='playing') return;
+  if(i===ENTRANCE_IDX){ flash('這裡是入口', 'bad'); return; }
+  if(S.tiles[i]){ flash('這格已經建好了', 'bad'); return; }
+  var def=TOOLS[S.selectedTool];
+  if(S.gold<def.cost){ flash('金幣不足', 'bad'); sfxBad(); return; }
+  S.gold-=def.cost;
+  S.tiles[i]={key:S.selectedTool, type:def.type};
+  sfxBuild();
+  renderHUD(); renderGrid(); renderTools();
+}
+
+function endDay(){
+  if(S.phase!=='playing') return;
+  var species=reachableSpecies();
+  var count=Object.keys(species).length;
+  Object.keys(species).forEach(function(k){ S.everReached[k]=true; });
+  var visitors=20+S.day*3;
+  var income=20+count*25;
+  S.gold+=income;
+  sfxDay();
+  flash('🎟️ 本日營收 +'+income+'（'+count+' 種動物可達）', count>0?'good':'bad');
+  S.day++;
+  renderHUD(); renderGrid(); renderTools();
+  if(S.day>TOTAL_DAYS){ endGame(); }
+}
+
+function endGame(){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var isNew = S.best===null || S.gold>S.best;
+  if(isNew){ S.best=S.gold; saveBest(S.gold); }
+  var totalSpecies=Object.keys(S.everReached).length;
+  var stars = totalSpecies>=5 ? 3 : (totalSpecies>=3 ? 2 : 1);
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent='最終資產 💰'+S.gold+'，曾吸引遊客參觀 '+totalSpecies+' 種動物'+(isNew?'　🎉創下最佳紀錄！':'');
+  sfxWin();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderHUD(); renderGrid(); renderTools();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnEndDay').addEventListener('click', endDay);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+window.__ZP = {
+  state:S,
+  start:function(){ startGame(); },
+  selectTool:function(key){ S.selectedTool=key; renderTools(); },
+  placeAt:function(i){ onTileClick(i); },
+  placeDirect:function(i,key){ var prev=S.selectedTool; S.selectedTool=key; onTileClick(i); S.selectedTool=prev; },
+  endDay:function(){ endDay(); },
+  reachableSpecies:function(){ return reachableSpecies(); },
+  computeConnected:function(){ return computeConnected(); },
+  forceEnd:function(){ endGame(); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
