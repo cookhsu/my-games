@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__HX_AC && window.__HX_AC.state==='suspended'){ window.__HX_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>版圖征服：六角戰略</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#141622; --ink:#EFEFF8; --muted:#9C9BB8; --gold:#FFC83D; --red:#FF5A6B; --green:#5CE68C; --blue:#5B9CFF; --neutral:#7C7C8C; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #1E2136 0%, #141622 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:column; gap:6px;
+    padding:10px 56px 0 14px; z-index:4; }
+  .topbar.on{ display:flex; }
+  .topbar .row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .topbar .pill{ background:rgba(20,22,34,.8); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+  .topbar .pill.me b{ color:var(--blue); }
+  .topbar .pill.en b{ color:var(--red); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(20,22,34,.8); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:82px; bottom:0; display:none; flex-direction:column; align-items:center; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .phaseBar{ font-size:12.5px; color:var(--muted); text-align:center; min-height:16px; }
+  .phaseBar b{ color:var(--gold); }
+
+  .board{ position:relative; width:330px; height:300px; margin-top:2px; }
+  .hex{ position:absolute; width:56px; height:64px; display:flex; align-items:center; justify-content:center;
+    clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    cursor:pointer; transition:filter .12s, transform .12s; font-family:'Fredoka',sans-serif; font-weight:600;
+    flex-direction:column; }
+  .hex .armyNum{ font-size:17px; }
+  .hex .hgIcon{ font-size:10px; position:absolute; top:5px; }
+  .hex.owner-player{ background:linear-gradient(160deg,#5B9CFF,#2C5FCB); color:#fff; }
+  .hex.owner-enemy{ background:linear-gradient(160deg,#FF7A6B,#C23B41); color:#fff; }
+  .hex.owner-neutral{ background:linear-gradient(160deg,#8C8CA0,#5A5A6E); color:#EEE; }
+  .hex.selected{ filter:brightness(1.35); transform:scale(1.08); z-index:2; outline:2px solid var(--gold); outline-offset:-2px; }
+  .hex.targetable{ filter:brightness(1.15); box-shadow:0 0 0 2px var(--gold) inset; }
+  .hex.deployable:active{ transform:scale(.93); }
+
+  .infoCard{ width:300px; min-height:30px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:12px; padding:6px 12px; font-size:12px; color:var(--muted); text-align:center; }
+  .infoCard b{ color:var(--ink); }
+
+  .ctrlRow{ display:flex; gap:10px; margin-top:auto; margin-bottom:16px; padding:0 14px; width:100%; }
+  .ctrlBtn{ flex:1; font-family:'Fredoka',sans-serif; font-size:14px; font-weight:600; color:#1E1930;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:11px 8px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 16px rgba(255,200,61,.28); }
+  .ctrlBtn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .ctrlBtn:disabled{ opacity:.35; pointer-events:none; }
+  .ctrlBtn:active{ transform:scale(.96); }
+
+  .resultTxt{ position:absolute; left:20px; right:20px; top:280px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:15px; font-weight:700; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .25s;
+    transform:scale(.8); }
+  .resultTxt.show{ opacity:1; transform:scale(1); }
+  .resultTxt.good{ color:var(--green); text-shadow:0 2px 14px rgba(92,230,140,.5); }
+  .resultTxt.bad{ color:var(--red); text-shadow:0 2px 14px rgba(255,90,107,.5); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(10,8,16,.92); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:21px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#1E1930;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="row">
+      <div class="pill">🔄 回合 <b id="turnTxt">1</b>/20</div>
+      <div class="pill me">🟦 我方 <b id="meTxt">2</b></div>
+      <div class="pill en">🟥 敵方 <b id="enTxt">2</b></div>
+      <div class="pill">⚪ 中立 <b id="neTxt">15</b></div>
+    </div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="resultTxt" id="resultTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="phaseBar" id="phaseBar"></div>
+    <div class="board" id="board"></div>
+    <div class="infoCard" id="infoCard">點擊一塊領土查看詳情</div>
+    <div class="ctrlRow">
+      <button class="ctrlBtn alt" id="btnFinishDeploy">完成部署</button>
+      <button class="ctrlBtn" id="btnEndTurn">結束回合 →</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>⬡ 版圖征服：六角戰略</h1>
+    <p class="sub">19 塊六角領土，與敵方 AI 爭奪天下。每回合先部署援軍，再發動一次攻擊——帶 ⛰️ 標記的領土有防禦加成。佔領 10 塊即可獲勝！</p>
+    <div class="stat">最佳戰績 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">⚔️ 開始征服</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">🏆 天下一統！</h2>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__HX_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxClick(){ playTone(440,0.05,'square',0.08,550); }
+function sfxCapture(){ playTone(523,0.08,'triangle',0.14); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},90); }
+function sfxRepel(){ playTone(220,0.2,'sawtooth',0.12,110); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+function sfxLose(){ playTone(300,0.3,'sawtooth',0.14,80); }
+
+function loadBest(){ try{ return localStorage.getItem('hx_best') || null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('hx_best', v); }catch(e){} }
+
+var DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+var RADIUS=2, TURN_LIMIT=20, MAJORITY=10;
+var SIZE=28;
+
+function buildGrid(){
+  var list=[];
+  for(var q=-RADIUS;q<=RADIUS;q++){
+    var r1=Math.max(-RADIUS,-q-RADIUS), r2=Math.min(RADIUS,-q+RADIUS);
+    for(var r=r1;r<=r2;r++){
+      list.push({q:q,r:r});
+    }
+  }
+  return list;
+}
+
+function hexDist(q,r){ return (Math.abs(q)+Math.abs(r)+Math.abs(-q-r))/2; }
+
+function genTiles(){
+  var coords=buildGrid();
+  var tiles=coords.map(function(c,i){
+    var x=SIZE*Math.sqrt(3)*(c.q+c.r/2);
+    var y=SIZE*1.5*c.r;
+    return { id:i, q:c.q, r:c.r, x:x, y:y, owner:'neutral', army:1+ (hexDist(c.q,c.r)%3), highGround:(i%4===2) };
+  });
+  var key={};
+  tiles.forEach(function(t){ key[t.q+','+t.r]=t.id; });
+  tiles.forEach(function(t){
+    t.neighbors=DIRS.map(function(d){ return key[(t.q+d[0])+','+(t.r+d[1])]; }).filter(function(x){ return x!==undefined; });
+  });
+  // normalize positions
+  var minX=Math.min.apply(null,tiles.map(function(t){return t.x;}));
+  var minY=Math.min.apply(null,tiles.map(function(t){return t.y;}));
+  var pad=34;
+  tiles.forEach(function(t){ t.px=t.x-minX+pad; t.py=t.y-minY+pad; });
+  return tiles;
+}
+
+function findId(tiles,q,r){
+  for(var i=0;i<tiles.length;i++){ if(tiles[i].q===q && tiles[i].r===r) return tiles[i].id; }
+  return -1;
+}
+
+function S0(){
+  var tiles=genTiles();
+  var pHome=findId(tiles,0,2), eHome=findId(tiles,0,-2);
+  tiles[pHome].owner='player'; tiles[pHome].army=3;
+  tiles[eHome].owner='enemy'; tiles[eHome].army=3;
+  var pSec=tiles[pHome].neighbors[0];
+  var eSec=tiles[eHome].neighbors[0];
+  tiles[pSec].owner='player'; tiles[pSec].army=2;
+  tiles[eSec].owner='enemy'; tiles[eSec].army=2;
+  return {
+    phase:'menu', // menu|deploy|attack|aiTurn|win|paused
+    prePausePhase:null,
+    tiles:tiles,
+    turn:1,
+    reinforceLeft:0,
+    attackedThisTurn:false,
+    selectedId:null,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function reinforceAmount(owner){
+  var count=S.tiles.filter(function(t){ return t.owner===owner; }).length;
+  return 3+Math.floor(count/4);
+}
+
+function countOwner(owner){ return S.tiles.filter(function(t){ return t.owner===owner; }).length; }
+
+function renderHUD(){
+  $('turnTxt').textContent=String(Math.min(S.turn,TURN_LIMIT));
+  $('meTxt').textContent=String(countOwner('player'));
+  $('enTxt').textContent=String(countOwner('enemy'));
+  $('neTxt').textContent=String(countOwner('neutral'));
+}
+
+function renderPhase(){
+  var pb=$('phaseBar');
+  if(S.phase==='deploy'){
+    pb.innerHTML='部署階段：點擊我方領土加派援軍，剩餘 <b>'+S.reinforceLeft+'</b> 點';
+  } else if(S.phase==='attack'){
+    pb.innerHTML = S.attackedThisTurn
+      ? '本回合已發動攻擊，請結束回合'
+      : (S.selectedId!==null ? '已選擇領土，點擊相鄰敵方/中立領土發動攻擊' : '攻擊階段：點擊我方領土（軍力需 ≥2）準備攻擊');
+  } else {
+    pb.textContent='';
+  }
+  $('btnFinishDeploy').disabled = (S.phase!=='deploy');
+  $('btnEndTurn').disabled = (S.phase==='aiTurn' || S.phase==='win');
+}
+
+function renderBoard(){
+  var board=$('board');
+  board.innerHTML='';
+  S.tiles.forEach(function(t){
+    var div=document.createElement('div');
+    div.className='hex owner-'+t.owner;
+    if(S.selectedId===t.id) div.className+=' selected';
+    if(S.phase==='attack' && S.selectedId!==null && S.selectedId!==t.id){
+      var sel=S.tiles[S.selectedId];
+      if(sel.neighbors.indexOf(t.id)>=0 && t.owner!=='player') div.className+=' targetable';
+    }
+    div.style.left=t.px+'px';
+    div.style.top=t.py+'px';
+    div.innerHTML='<span class="armyNum">'+t.army+'</span>'+(t.highGround?'<span class="hgIcon">⛰️</span>':'');
+    div.addEventListener('click', (function(id){ return function(){ clickTile(id); }; })(t.id));
+    board.appendChild(div);
+  });
+}
+
+function renderInfo(id){
+  var ic=$('infoCard');
+  if(id===null || id===undefined){ ic.innerHTML='點擊一塊領土查看詳情'; return; }
+  var t=S.tiles[id];
+  var ownerName={player:'🟦 我方', enemy:'🟥 敵方', neutral:'⚪ 中立'}[t.owner];
+  ic.innerHTML=ownerName+'　軍力 <b>'+t.army+'</b>'+(t.highGround?'　⛰️ 高地 (+1 防禦)':'');
+}
+
+function renderAll(){ renderHUD(); renderPhase(); renderBoard(); }
+
+function showResult(msg, cls){
+  var el=$('resultTxt');
+  el.textContent=msg;
+  el.className='resultTxt show '+cls;
+  clearTimeout(showResult._t);
+  showResult._t=setTimeout(function(){ el.classList.remove('show'); }, 1100);
+}
+
+function clickTile(id){
+  if(S.phase==='deploy'){
+    var t=S.tiles[id];
+    if(t.owner!=='player' || S.reinforceLeft<=0) return;
+    t.army+=1; S.reinforceLeft-=1;
+    sfxClick();
+    renderInfo(id);
+    renderAll();
+    if(S.reinforceLeft<=0){ S.phase='attack'; renderPhase(); }
+    return;
+  }
+  if(S.phase==='attack'){
+    if(S.attackedThisTurn){ renderInfo(id); return; }
+    var tile=S.tiles[id];
+    if(S.selectedId===null){
+      if(tile.owner==='player' && tile.army>=2){ S.selectedId=id; sfxClick(); }
+      renderInfo(id); renderAll();
+      return;
+    }
+    if(S.selectedId===id){
+      S.selectedId=null; renderInfo(id); renderAll();
+      return;
+    }
+    var sel=S.tiles[S.selectedId];
+    if(sel.neighbors.indexOf(id)>=0 && tile.owner!=='player'){
+      doAttack(S.selectedId, id);
+      S.selectedId=null;
+      renderAll();
+      return;
+    }
+    // clicking another own tile re-selects
+    if(tile.owner==='player' && tile.army>=2){ S.selectedId=id; sfxClick(); renderInfo(id); renderAll(); return; }
+    renderInfo(id);
+    return;
+  }
+  renderInfo(id);
+}
+
+function doAttack(fromId, toId){
+  var from=S.tiles[fromId], to=S.tiles[toId];
+  var attackPower=from.army-1;
+  var defensePower=to.army+(to.highGround?1:0);
+  var captured = attackPower>defensePower;
+  if(captured){
+    to.owner='player';
+    to.army=attackPower-defensePower;
+    from.army=1;
+    showResult('✅ 攻佔成功！', 'good');
+    sfxCapture();
+  } else {
+    to.army=Math.max(1, to.army-attackPower);
+    from.army=1;
+    showResult('❌ 攻擊被擊退', 'bad');
+    sfxRepel();
+  }
+  S.attackedThisTurn=true;
+  checkWinLoss();
+}
+
+function aiReinforce(){
+  var count=countOwner('enemy');
+  if(count===0) return;
+  var pts=reinforceAmount('enemy');
+  var best=null, bestScore=-1;
+  S.tiles.filter(function(t){ return t.owner==='enemy'; }).forEach(function(t){
+    var frontline=t.neighbors.filter(function(nid){ return S.tiles[nid].owner!=='enemy'; }).length;
+    if(frontline>bestScore){ bestScore=frontline; best=t; }
+  });
+  if(best) best.army+=pts;
+}
+
+function aiAttack(){
+  var bestMargin=-999, bestFrom=null, bestTo=null;
+  S.tiles.filter(function(t){ return t.owner==='enemy' && t.army>=2; }).forEach(function(t){
+    t.neighbors.forEach(function(nid){
+      var n=S.tiles[nid];
+      if(n.owner==='enemy') return;
+      var attackPower=t.army-1;
+      var defense=n.army+(n.highGround?1:0);
+      var margin=attackPower-defense;
+      if(margin>0 && margin>bestMargin){ bestMargin=margin; bestFrom=t.id; bestTo=nid; }
+    });
+  });
+  if(bestFrom!==null){
+    var from=S.tiles[bestFrom], to=S.tiles[bestTo];
+    var attackPower=from.army-1;
+    var defensePower=to.army+(to.highGround?1:0);
+    to.owner='enemy';
+    to.army=attackPower-defensePower;
+    from.army=1;
+  }
+}
+
+function aiTurnFull(){
+  if(S.phase==='win') return;
+  S.phase='aiTurn';
+  renderAll();
+  aiReinforce();
+  aiAttack();
+  checkWinLoss();
+  if(S.phase==='win') return;
+  S.turn+=1;
+  if(S.turn>TURN_LIMIT){ endGameByCount(); return; }
+  startPlayerTurn();
+}
+
+function startPlayerTurn(){
+  S.phase='deploy';
+  S.reinforceLeft=reinforceAmount('player');
+  S.attackedThisTurn=false;
+  S.selectedId=null;
+  renderAll();
+  renderInfo(null);
+}
+
+function finishDeploy(){
+  if(S.phase!=='deploy') return;
+  S.reinforceLeft=0;
+  S.phase='attack';
+  renderPhase();
+}
+
+function endTurn(){
+  if(S.phase==='win' || S.phase==='aiTurn') return;
+  S.phase='aiTurn';
+  renderPhase();
+  setTimeout(function(){ aiTurnFull(); }, 160);
+}
+
+function checkWinLoss(){
+  var p=countOwner('player'), e=countOwner('enemy');
+  if(p>=MAJORITY){ endGame('win', '佔領 '+p+' 塊領土，達成版圖統一！'); return; }
+  if(e>=MAJORITY){ endGame('lose', '敵軍佔領 '+e+' 塊領土，我軍戰敗……'); return; }
+  if(p===0){ endGame('lose', '我方領土全部淪陷……'); return; }
+  if(e===0){ endGame('win', '敵方勢力已被徹底消滅！'); return; }
+}
+
+function endGameByCount(){
+  var p=countOwner('player'), e=countOwner('enemy');
+  if(p>e) endGame('win', '回合數用盡！以 '+p+' 比 '+e+' 領土優勢獲勝！');
+  else if(e>p) endGame('lose', '回合數用盡！以 '+p+' 比 '+e+' 領土落敗……');
+  else endGame('draw', '回合數用盡，雙方以 '+p+' 比 '+e+' 戰成平手！');
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🏆 天下一統！', lose:'💥 敗局已定', draw:'🤝 勢均力敵'};
+  $('winTitle').textContent=titleMap[result];
+  var isNew = result==='win' && (S.best===null || S.turn<parseInt(S.best,10));
+  if(isNew){ S.best=String(S.turn); saveBest(S.best); }
+  $('winDetail').textContent=detail+(isNew?'　🎉以第 '+S.turn+' 回合創下最速紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  startPlayerTurn();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnFinishDeploy').addEventListener('click', finishDeploy);
+$('btnEndTurn').addEventListener('click', endTurn);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'deploy'; renderAll(); }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase==='menu' || S.phase==='win' || S.phase==='paused' || S.phase==='aiTurn') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? ('第 '+S.best+' 回合') : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? ('第 '+S.best+' 回合') : '-';
+
+window.__HX = {
+  state:S,
+  start:function(){ startGame(); },
+  reinforceAt:function(id){ clickTile(id); },
+  finishDeploy:function(){ finishDeploy(); },
+  selectTile:function(id){ clickTile(id); },
+  attack:function(fromId,toId){
+    if(S.attackedThisTurn) return false;
+    S.selectedId=fromId;
+    clickTile(toId);
+    return true;
+  },
+  endTurn:function(){ endTurn(); },
+  aiTurnFull:function(){ aiTurnFull(); },
+  forceEnd:function(result){ endGame(result||'win', '測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; },
+  countOwner:function(o){ return countOwner(o); }
+};
+</script>
+</body>
+</html>
