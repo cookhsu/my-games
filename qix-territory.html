@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__QX_AC && window.__QX_AC.state==='suspended'){ window.__QX_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>彈跳迷宮大盜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#08040F; --ink:#F3E8FF; --muted:#7C6B95; --gold:#FFD23D; --red:#FF4D7A; --green:#3DFF9E; --violet:#B16DFF; --claimed:#20123A; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #140A24 0%, #08040F 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(8,4,15,.86); border:1px solid rgba(177,109,255,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(8,4,15,.86); border:1px solid rgba(177,109,255,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:50px; bottom:0; display:none; flex-direction:column; align-items:center; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .field{ position:relative; width:280px; height:336px; border-radius:4px; overflow:hidden;
+    background:#050208; border:1px solid rgba(177,109,255,.3); box-shadow:inset 0 0 30px rgba(177,109,255,.08); }
+  .cell{ position:absolute; width:14px; height:14px; }
+  .cell.claimed{ background:rgba(177,109,255,.22); box-shadow:inset 0 0 0 1px rgba(177,109,255,.18); }
+  .cell.trail{ background:rgba(61,255,158,.5); box-shadow:0 0 4px rgba(61,255,158,.6); }
+  .enemyEl{ position:absolute; width:14px; height:14px; font-size:13px; line-height:14px; text-align:center; }
+  .playerEl{ position:absolute; width:14px; height:14px; font-size:13px; line-height:14px; text-align:center; z-index:3; }
+
+  .progBar{ width:280px; height:10px; border-radius:5px; background:rgba(177,109,255,.15); overflow:hidden; border:1px solid rgba(177,109,255,.25); }
+  .progFill{ height:100%; background:linear-gradient(90deg,var(--violet),var(--green)); width:0%; transition:width .25s; }
+
+  .ctrlGrid{ display:grid; grid-template-columns:repeat(3,64px); grid-template-rows:repeat(3,44px); gap:5px; margin-top:4px; justify-content:center; }
+  .cBtn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#08040F;
+    background:linear-gradient(135deg,var(--violet),#dcb6ff); border:none; border-radius:9px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(177,109,255,.25); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.empty{ background:transparent; box-shadow:none; pointer-events:none; }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:160px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--green); text-shadow:0 0 10px rgba(61,255,158,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,122,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(4,2,8,.94); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--violet); text-shadow:0 0 10px rgba(177,109,255,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--violet); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#08040F;
+    background:linear-gradient(135deg,var(--violet),#dcb6ff); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(177,109,255,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">分<b id="scoreTxt">0</b></div>
+    <div class="pill">佔<b id="pctTxt">0</b>%</div>
+    <div class="pill">波<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="field" id="field"></div>
+    <div class="progBar"><div class="progFill" id="progFill"></div></div>
+    <div class="ctrlGrid">
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnUp">▲</button>
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnLeft">◀</button>
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnRight">▶</button>
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnDown">▼</button>
+      <div class="cBtn empty"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>⚡ 彈跳迷宮大盜</h1>
+    <p class="sub">在空白區域畫線圈地，封閉的區域就會變成你的地盤！但小心——畫線途中若被自由游離的敵方光點碰到，就會失去一命。佔領達 65% 的地盤即可過關，撐過三波就能稱霸迷宮！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">⚡ 開始佔地</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__QX_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxDraw(){ playTone(620,0.04,'square',0.04,700); }
+function sfxClaim(){ playTone(440,0.1,'triangle',0.1); setTimeout(function(){playTone(660,0.12,'triangle',0.1);},90); setTimeout(function(){playTone(880,0.14,'triangle',0.1);},180); }
+function sfxDeath(){ playTone(260,0.3,'sawtooth',0.12,50); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(260,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('qx_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('qx_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var COLS=20, ROWS=24, CELL=14;
+var LIVES_START=3, TOTAL_WAVES=3, TARGET_PCT=65;
+var SEED=20260517;
+var DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
+
+function key(c,r){ return c+'_'+r; }
+function inBounds(c,r){ return c>=0 && c<COLS && r>=0 && r<ROWS; }
+function isBorder(c,r){ return c===0||c===COLS-1||r===0||r===ROWS-1; }
+
+function buildGrid(){
+  var g={};
+  for(var c=0;c<COLS;c++){
+    for(var r=0;r<ROWS;r++){
+      g[key(c,r)] = isBorder(c,r) ? 'claimed' : 'open';
+    }
+  }
+  return g;
+}
+
+function enemyCountForWave(w){ return w>=2 ? 2 : 1; }
+function enemySpeedForWave(w){ return 0.35 - (w-1)*0.07; }
+
+function buildEnemies(rng, wave){
+  var n=enemyCountForWave(wave);
+  var speed=enemySpeedForWave(wave);
+  var list=[];
+  for(var i=0;i<n;i++){
+    var c = 4+Math.floor(rng()*(COLS-8));
+    var r = 4+Math.floor(rng()*(ROWS-8));
+    list.push({ col:c, row:r, moveAcc:rng()*speed, interval:speed });
+  }
+  return list;
+}
+
+function S0(){
+  return {
+    phase:'menu',
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    score:0,
+    wave:1,
+    grid:{},
+    enemies:[],
+    playerCol:0, playerRow:0,
+    drawing:false,
+    trail:[],
+    pct:0,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function countTotals(){
+  var total=0, claimed=0;
+  for(var k in S.grid){ total++; if(S.grid[k]==='claimed') claimed++; }
+  return { total:total, claimed:claimed };
+}
+
+function updatePct(){
+  var t=countTotals();
+  S.pct = Math.round((t.claimed/t.total)*100);
+}
+
+function resetWaveBoard(){
+  S.grid = buildGrid();
+  S.enemies = buildEnemies(S.rng, S.wave);
+  S.playerCol=0; S.playerRow=0;
+  S.drawing=false;
+  S.trail=[];
+  updatePct();
+}
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+  resetWaveBoard();
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('scoreTxt').textContent=String(S.score);
+  $('pctTxt').textContent=String(S.pct);
+  $('waveTxt').textContent=String(S.wave);
+  $('progFill').style.width=Math.min(100,(S.pct/TARGET_PCT)*100)+'%';
+}
+
+function renderField(){
+  var html='';
+  for(var c=0;c<COLS;c++){
+    for(var r=0;r<ROWS;r++){
+      var st=S.grid[key(c,r)];
+      if(st==='claimed'){
+        html += '<div class="cell claimed" style="left:'+(c*CELL)+'px;top:'+(r*CELL)+'px"></div>';
+      }
+    }
+  }
+  S.trail.forEach(function(p){
+    html += '<div class="cell trail" style="left:'+(p.c*CELL)+'px;top:'+(p.r*CELL)+'px"></div>';
+  });
+  S.enemies.forEach(function(e){
+    html += '<div class="enemyEl" style="left:'+(e.col*CELL)+'px;top:'+(e.row*CELL)+'px">✨</div>';
+  });
+  html += '<div class="playerEl" style="left:'+(S.playerCol*CELL)+'px;top:'+(S.playerRow*CELL)+'px">🔺</div>';
+  $('field').innerHTML=html;
+}
+
+function renderAll(){ renderHUD(); renderField(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function trailHas(c,r){
+  for(var i=0;i<S.trail.length;i++){ if(S.trail[i].c===c && S.trail[i].r===r) return true; }
+  return false;
+}
+
+function enemyAt(c,r){
+  for(var i=0;i<S.enemies.length;i++){ if(S.enemies[i].col===c && S.enemies[i].row===r) return true; }
+  return false;
+}
+
+function finalizeClaim(){
+  // trail cells become claimed first
+  S.trail.forEach(function(p){ S.grid[key(p.c,p.r)]='claimed'; });
+  S.trail=[];
+  S.drawing=false;
+
+  // BFS flood-fill from each enemy through 'open' cells: reachable cells stay open
+  var reachable={};
+  var queue=[];
+  S.enemies.forEach(function(e){
+    var k0=key(e.col,e.row);
+    if(S.grid[k0]==='open' && !reachable[k0]){ reachable[k0]=true; queue.push([e.col,e.row]); }
+  });
+  while(queue.length){
+    var cur=queue.shift();
+    for(var d=0;d<DIRS.length;d++){
+      var nc=cur[0]+DIRS[d][0], nr=cur[1]+DIRS[d][1];
+      if(!inBounds(nc,nr)) continue;
+      var nk=key(nc,nr);
+      if(S.grid[nk]==='open' && !reachable[nk]){
+        reachable[nk]=true;
+        queue.push([nc,nr]);
+      }
+    }
+  }
+  // any 'open' cell not reachable by an enemy becomes claimed
+  var newlyClaimed=0;
+  for(var k in S.grid){
+    if(S.grid[k]==='open' && !reachable[k]){
+      S.grid[k]='claimed';
+      newlyClaimed++;
+    }
+  }
+  if(newlyClaimed>0){
+    S.score += newlyClaimed*2;
+    flash('🏴 佔領 +'+newlyClaimed+' 格！', 'good');
+    sfxClaim();
+  }
+  updatePct();
+}
+
+function loseLife(reason){
+  S.lives -= 1;
+  // revert trail cells to open
+  S.trail.forEach(function(p){ S.grid[key(p.c,p.r)]='open'; });
+  S.trail=[];
+  S.drawing=false;
+  flash('💥 '+reason, 'bad');
+  sfxDeath();
+  if(S.lives<=0){
+    endGame('lose','被敵方光點擊中，地盤爭奪失敗！');
+  } else {
+    S.playerCol=0; S.playerRow=0;
+  }
+}
+
+function checkWaveClear(){
+  if(S.phase!=='playing') return;
+  if(S.pct>=TARGET_PCT){
+    if(S.wave>=TOTAL_WAVES){
+      S.score += 200;
+      endGame('win','成功佔領迷宮三波區域，稱霸地盤！');
+    } else {
+      S.wave += 1;
+      flash('第 '+S.wave+' 波開始！', 'good');
+      resetWaveBoard();
+    }
+  }
+}
+
+function move(dc,dr){
+  if(S.phase!=='playing') return;
+  var nc=S.playerCol+dc, nr=S.playerRow+dr;
+  if(!inBounds(nc,nr)) return;
+  var st=S.grid[key(nc,nr)];
+
+  if(enemyAt(nc,nr)){
+    S.playerCol=nc; S.playerRow=nr;
+    loseLife('撞上敵方光點！');
+    renderAll();
+    return;
+  }
+
+  if(st==='claimed'){
+    if(S.drawing){
+      S.playerCol=nc; S.playerRow=nr;
+      finalizeClaim();
+      checkWaveClear();
+    } else {
+      S.playerCol=nc; S.playerRow=nr;
+    }
+  } else if(st==='open'){
+    if(trailHas(nc,nr)){
+      // self-cross = death
+      S.playerCol=nc; S.playerRow=nr;
+      loseLife('畫線自我交叉！');
+      renderAll();
+      return;
+    }
+    S.drawing=true;
+    S.trail.push({c:nc,r:nr});
+    S.playerCol=nc; S.playerRow=nr;
+    sfxDraw();
+  }
+  renderAll();
+}
+
+function moveUp(){ move(0,-1); }
+function moveDown(){ move(0,1); }
+function moveLeft(){ move(-1,0); }
+function moveRight(){ move(1,0); }
+
+function updateEnemies(dt){
+  S.enemies.forEach(function(e){
+    e.moveAcc += dt;
+    if(e.moveAcc<e.interval) return;
+    e.moveAcc=0;
+    var opts=[];
+    for(var d=0;d<DIRS.length;d++){
+      var nc=e.col+DIRS[d][0], nr=e.row+DIRS[d][1];
+      if(inBounds(nc,nr) && S.grid[key(nc,nr)]==='open'){ opts.push([nc,nr]); }
+    }
+    if(opts.length>0){
+      var pick=opts[Math.floor(S.rng()*opts.length)];
+      e.col=pick[0]; e.row=pick[1];
+    }
+  });
+
+  // collision: enemy touches player or trail cell
+  for(var i=0;i<S.enemies.length;i++){
+    var e=S.enemies[i];
+    if(e.col===S.playerCol && e.row===S.playerRow){
+      loseLife('被敵方光點追上！');
+      return;
+    }
+    if(trailHas(e.col,e.row)){
+      loseLife('畫線被敵方光點切斷！');
+      return;
+    }
+  }
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  updateEnemies(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🎉 稱霸迷宮！', lose:'💥 行動失敗'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.lives>=2?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 波　佔領 '+S.pct+'%　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnUp').addEventListener('click', moveUp);
+$('btnDown').addEventListener('click', moveDown);
+$('btnLeft').addEventListener('click', moveLeft);
+$('btnRight').addEventListener('click', moveRight);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key==='ArrowLeft') moveLeft();
+  else if(e.key==='ArrowRight') moveRight();
+  else if(e.key==='ArrowUp') moveUp();
+  else if(e.key==='ArrowDown') moveDown();
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__QX = {
+  state:S,
+  start:function(){ startGame(); },
+  moveUp:function(){ moveUp(); },
+  moveDown:function(){ moveDown(); },
+  moveLeft:function(){ moveLeft(); },
+  moveRight:function(){ moveRight(); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
