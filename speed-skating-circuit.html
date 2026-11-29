@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__SK_AC && window.__SK_AC.state==='suspended'){ window.__SK_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>競速滑冰迴力賽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#071A24; --ink:#EAFBFF; --muted:#6E97A6; --gold:#FFD23D; --red:#FF4D5E; --ice:#5FE3FF; --deep:#02121A; --violet:#B38CFF; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #103244 0%, #071A24 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px; flex-wrap:wrap;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(7,26,36,.86); border:1px solid rgba(95,227,255,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(7,26,36,.86); border:1px solid rgba(95,227,255,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:56px; bottom:0; display:none; flex-direction:column; align-items:center; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .rink{ position:relative; width:300px; height:178px; border-radius:75px; overflow:hidden; padding-top:22px;
+    background:linear-gradient(180deg,#123244 0%,#071A24 75%); border:2px solid rgba(95,227,255,.3); }
+  .segTag{ position:absolute; top:6px; left:0; right:0; text-align:center; font-size:10px; color:var(--muted); font-family:'Press Start 2P',monospace; z-index:3; }
+  .segTag.corner{ color:var(--violet); }
+  .lane{ position:relative; height:24px; border-bottom:1px dashed rgba(255,255,255,.1); margin-top:4px; }
+  .laneLabel{ position:absolute; left:4px; top:1px; font-size:9px; color:var(--muted); }
+  .skater{ position:absolute; top:10px; font-size:16px; transition:left .08s linear; }
+  .wobbleWarn{ position:absolute; bottom:4px; left:0; right:0; text-align:center; font-size:9px; color:var(--red); font-family:'Press Start 2P',monospace; opacity:0; }
+  .wobbleWarn.on{ opacity:1; }
+
+  .meterRow{ display:flex; gap:10px; width:300px; }
+  .meterWrap{ flex:1; }
+  .meterLbl{ font-size:10px; color:var(--muted); margin-bottom:2px; font-family:'Press Start 2P',monospace; }
+  .meterBarWrap{ height:14px; border-radius:7px; background:rgba(0,0,0,.4); border:1px solid rgba(95,227,255,.3); overflow:hidden; }
+  .speedFill{ height:100%; background:linear-gradient(90deg,var(--ice),#fff); width:0%; }
+  .energyFill{ height:100%; background:linear-gradient(90deg,var(--gold),var(--ice)); width:100%; }
+  .energyFill.low{ background:linear-gradient(90deg,var(--red),var(--gold)); }
+  .wobbleFill{ height:100%; background:linear-gradient(90deg,var(--violet),var(--red)); width:0%; }
+
+  .paceRow{ display:flex; gap:6px; width:300px; }
+  .paceBtn{ flex:1; font-size:11px; font-family:'Press Start 2P',monospace; background:rgba(255,255,255,.06); color:var(--ink);
+    border:1px solid rgba(255,255,255,.18); padding:8px 4px; border-radius:8px; cursor:pointer; }
+  .paceBtn.active{ background:linear-gradient(135deg,var(--ice),#9ef0ff); color:#071A24; border-color:transparent; }
+  .paceBtn:active{ transform:scale(.95); }
+
+  .ctrlGrid{ display:flex; gap:10px; width:300px; justify-content:center; }
+  .cBtn{ font-size:16px; font-family:'Noto Sans TC',sans-serif; font-weight:700; background:linear-gradient(135deg,var(--ice),#9ef0ff); border:none; padding:16px 10px; border-radius:12px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(95,227,255,.25); color:#071A24; flex:1; }
+  .cBtn.lean{ background:linear-gradient(135deg,var(--violet),#dcc8ff); box-shadow:0 5px 14px rgba(179,140,255,.25); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn:disabled{ opacity:.35; cursor:default; }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:150px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--ice); text-shadow:0 0 10px rgba(95,227,255,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(2,9,13,.95); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:14px; margin:0; color:var(--ice); text-shadow:0 0 10px rgba(95,227,255,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--ice); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#071A24;
+    background:linear-gradient(135deg,var(--ice),#9ef0ff); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(95,227,255,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">⏱<b id="timeTxt">0.0</b></div>
+    <div class="pill">圈<b id="lapTxt">1</b>/2</div>
+    <div class="pill">輪<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="rink" id="rink">
+      <div class="segTag pixelFont" id="segTag">直道</div>
+    </div>
+    <div class="meterRow">
+      <div class="meterWrap">
+        <div class="meterLbl">速度</div>
+        <div class="meterBarWrap"><div class="speedFill" id="speedFill"></div></div>
+      </div>
+      <div class="meterWrap">
+        <div class="meterLbl">體力</div>
+        <div class="meterBarWrap"><div class="energyFill" id="energyFill"></div></div>
+      </div>
+      <div class="meterWrap">
+        <div class="meterLbl">晃動</div>
+        <div class="meterBarWrap"><div class="wobbleFill" id="wobbleFill"></div></div>
+      </div>
+    </div>
+    <div class="paceRow">
+      <button class="paceBtn" id="paceSprint">🔥 衝刺</button>
+      <button class="paceBtn active" id="paceCruise">➡ 巡航</button>
+      <button class="paceBtn" id="paceConserve">🌙 保存</button>
+    </div>
+    <div class="ctrlGrid" id="ctrlGrid">
+      <button class="cBtn" id="btnPush">⛸ 蹬冰！</button>
+      <button class="cBtn lean" id="btnLean">🧎 壓彎！</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>⛸ 競速滑冰迴力賽</h1>
+    <p class="sub">直道上連續按「蹬冰」加速，選擇衝刺／巡航／保存配速：衝刺最快但體力消耗快，保存能回體力但速度受限；體力耗盡會力竭降速！進彎道時持續按「壓彎」壓低重心，晃動值太高會摔倒損失速度，率先完賽才能晉級，三輪都要拿第一名奪冠！</p>
+    <div class="stat">最佳紀錄 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🏁 開始比賽</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__SK_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxPush(){ playTone(340+Math.random()*80,0.04,'square',0.05); }
+function sfxCrash(){ playTone(140,0.3,'sawtooth',0.1,45); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(250,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('sk_best'); return v?parseFloat(v):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('sk_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var LAP_LENGTH=100, STRAIGHT_LEN=60, LIVES_START=3, TOTAL_WAVES=3, SEED=20260517;
+var PUSH_BOOST=8, DECAY=10;
+var ENERGY_MAX=100, ENERGY_DRAIN_BASE=10, CONSERVE_REGEN=14;
+var EXHAUSTED_CAP=12, EXHAUST_RECOVER=25;
+var WOBBLE_GROW_BASE=18, WOBBLE_SPEED_FACTOR=0.5, LEAN_REDUCE=22, WOBBLE_CRASH=100;
+var CRASH_SPEED_MULT=0.3;
+
+var PACE={
+  sprint:{cap:40, drainMult:1.6},
+  cruise:{cap:30, drainMult:1.0},
+  conserve:{cap:18, drainMult:0.4}
+};
+
+function lapsForWave(wave){ return wave===1?2:(wave===2?3:4); }
+
+function aiTimesForWave(rng, wave){
+  var laps = lapsForWave(wave);
+  var perLap = wave===1 ? [4.2,4.4,4.6] : wave===2 ? [3.9,4.1,4.3] : [3.6,3.8,4.0];
+  return perLap.map(function(t){ return Math.max(2, (t*laps) + (rng()-0.5)*0.6); });
+}
+
+function S0(){
+  return {
+    phase:'menu',
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    wave:1,
+    paceMode:'cruise',
+    progress:0,
+    lapsDone:0,
+    speed:0,
+    energy:70,
+    exhausted:false,
+    wobble:0,
+    raceTimer:0,
+    aiTimes:[],
+    aiTotalProgress:[0,0,0],
+    finished:false,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function segmentFor(progress){
+  var p = ((progress % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
+  return p < STRAIGHT_LEN ? 'straight' : 'corner';
+}
+
+function resetHeat(){
+  S.paceMode='cruise';
+  S.progress=0;
+  S.lapsDone=0;
+  S.speed=0;
+  S.energy=70;
+  S.exhausted=false;
+  S.wobble=0;
+  S.raceTimer=0;
+  S.aiTimes=aiTimesForWave(S.rng, S.wave);
+  S.aiTotalProgress=[0,0,0];
+  S.finished=false;
+}
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+  resetHeat();
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('timeTxt').textContent=S.raceTimer.toFixed(1);
+  $('lapTxt').textContent=String(Math.min(lapsForWave(S.wave), S.lapsDone+1));
+  $('waveTxt').textContent=String(S.wave);
+  var cap = S.exhausted ? EXHAUSTED_CAP : PACE[S.paceMode].cap;
+  $('speedFill').style.width=Math.min(100, S.speed/cap*100)+'%';
+  var energyPct = Math.max(0, Math.min(100, S.energy));
+  $('energyFill').style.width=energyPct+'%';
+  $('energyFill').className = 'energyFill' + (energyPct<30 ? ' low' : '');
+  $('wobbleFill').style.width=Math.max(0, Math.min(100, S.wobble))+'%';
+  ['paceSprint','paceCruise','paceConserve'].forEach(function(id, i){
+    var modes=['sprint','cruise','conserve'];
+    $(id).classList.toggle('active', S.paceMode===modes[i]);
+  });
+  var seg = segmentFor(S.progress);
+  $('segTag').textContent = seg==='straight' ? '直道' : '彎道！';
+  $('segTag').className = 'segTag pixelFont' + (seg==='corner' ? ' corner' : '');
+  $('btnPush').disabled = seg!=='straight';
+  $('btnLean').disabled = seg!=='corner';
+}
+
+function renderRink(){
+  var html = '<div class="segTag pixelFont '+(segmentFor(S.progress)==='corner'?'corner':'')+'" id="segTag">'+(segmentFor(S.progress)==='corner'?'彎道！':'直道')+'</div>';
+  var lanes = [
+    {label:'YOU', pos:S.progress + S.lapsDone*LAP_LENGTH, icon:'⛸'},
+    {label:'CPU1', pos:S.aiTotalProgress[0], icon:'🧑'},
+    {label:'CPU2', pos:S.aiTotalProgress[1], icon:'🧑'},
+    {label:'CPU3', pos:S.aiTotalProgress[2], icon:'🧑'}
+  ];
+  var totalDist = LAP_LENGTH*lapsForWave(S.wave);
+  lanes.forEach(function(ln){
+    var pct = Math.min(94, (ln.pos/totalDist)*94);
+    html += '<div class="lane"><span class="laneLabel">'+ln.label+'</span><span class="skater" style="left:'+pct+'%">'+ln.icon+'</span></div>';
+  });
+  html += '<div class="wobbleWarn'+(S.wobble>60?' on':'')+'" id="wobbleWarn">⚠ 快摔倒了！</div>';
+  $('rink').innerHTML = html;
+}
+
+function renderAll(){ renderRink(); renderHUD(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function setPace(mode){
+  if(S.phase!=='playing' || S.finished) return;
+  if(!PACE[mode]) return;
+  S.paceMode = mode;
+  renderAll();
+}
+
+function pressPush(){
+  if(S.phase!=='playing' || S.finished) return;
+  if(segmentFor(S.progress)!=='straight') return;
+  var cap = S.exhausted ? EXHAUSTED_CAP : PACE[S.paceMode].cap;
+  S.speed = Math.min(cap, S.speed + PUSH_BOOST);
+  sfxPush();
+  renderAll();
+}
+
+function pressLean(){
+  if(S.phase!=='playing' || S.finished) return;
+  if(segmentFor(S.progress)!=='corner') return;
+  S.wobble = Math.max(0, S.wobble - LEAN_REDUCE);
+  renderAll();
+}
+
+function crash(){
+  S.speed = S.speed * CRASH_SPEED_MULT;
+  S.wobble = 0;
+  sfxCrash();
+  flash('💥 壓彎失敗，摔倒了！', 'bad');
+}
+
+function finishRace(){
+  S.finished = true;
+  var totalDist = LAP_LENGTH*lapsForWave(S.wave);
+  var fasterCount = S.aiTimes.filter(function(t){ return t < S.raceTimer; }).length;
+  var placement = fasterCount+1;
+  if(placement===1){
+    if(S.wave>=TOTAL_WAVES){
+      endGame('win','三輪競速皆率先衝線，榮登滑冰場冠軍！');
+    } else {
+      flash('🥇 第一名衝線！晉級下一輪！', 'good');
+      S.wave += 1;
+      resetHeat();
+    }
+  } else {
+    loseHeat('只拿到第'+placement+'名，未能晉級！');
+  }
+}
+
+function loseHeat(reason){
+  S.lives -= 1;
+  flash('💥 '+reason, 'bad');
+  if(S.lives<=0){
+    endGame('lose','體力用盡，最終未能完賽！');
+  } else {
+    resetHeat();
+  }
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing' || S.finished) return;
+
+  S.speed = Math.max(0, S.speed - DECAY*dt);
+
+  var seg = segmentFor(S.progress);
+  if(seg==='corner'){
+    S.wobble = Math.min(100, S.wobble + (WOBBLE_GROW_BASE + S.speed*WOBBLE_SPEED_FACTOR)*dt);
+    if(S.wobble>=WOBBLE_CRASH){ crash(); }
+  } else {
+    S.wobble = Math.max(0, S.wobble - 6*dt);
+  }
+
+  if(S.paceMode==='conserve'){
+    S.energy = Math.min(ENERGY_MAX, S.energy + CONSERVE_REGEN*dt);
+  } else {
+    S.energy = Math.max(0, S.energy - ENERGY_DRAIN_BASE*PACE[S.paceMode].drainMult*dt);
+  }
+
+  if(S.energy<=0){ S.exhausted=true; }
+  else if(S.exhausted && S.energy>=EXHAUST_RECOVER){ S.exhausted=false; }
+
+  // advance AI progress toward their target finish times
+  var totalDist = LAP_LENGTH*lapsForWave(S.wave);
+  for(var i=0;i<S.aiTimes.length;i++){
+    S.aiTotalProgress[i] = Math.min(totalDist, (S.raceTimer/S.aiTimes[i])*totalDist);
+  }
+
+  var prevProgress = S.progress;
+  S.progress += S.speed*dt;
+  S.raceTimer += dt;
+
+  if(S.progress >= LAP_LENGTH){
+    S.progress -= LAP_LENGTH;
+    S.lapsDone += 1;
+    S.wobble = 0;
+  }
+
+  if(S.lapsDone >= lapsForWave(S.wave)){
+    finishRace();
+    renderAll();
+    return;
+  }
+
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🎉 冠軍誕生！', lose:'💥 挑戰失敗'};
+  $('winTitle').textContent=titleMap[result];
+  var finalTime=S.raceTimer;
+  var isNew = result==='win' && (S.best===null || finalTime<S.best);
+  if(isNew){ S.best=finalTime; saveBest(finalTime); }
+  var stars = result==='win' ? (S.lives>=2?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 輪　完賽時間 '+finalTime.toFixed(1)+' 秒'+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnPush').addEventListener('click', pressPush);
+$('btnLean').addEventListener('click', pressLean);
+$('paceSprint').addEventListener('click', function(){ setPace('sprint'); });
+$('paceCruise').addEventListener('click', function(){ setPace('cruise'); });
+$('paceConserve').addEventListener('click', function(){ setPace('conserve'); });
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key===' ' || e.key==='ArrowUp'){ pressPush(); pressLean(); }
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? S.best.toFixed(1)+' 秒' : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? S.best.toFixed(1)+' 秒' : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__SK = {
+  state:S,
+  start:function(){ startGame(); },
+  pressPush:function(){ pressPush(); },
+  pressLean:function(){ pressLean(); },
+  setPace:function(mode){ setPace(mode); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
