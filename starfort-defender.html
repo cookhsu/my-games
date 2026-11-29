@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__DF_AC && window.__DF_AC.state==='suspended'){ window.__DF_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>太空堡壘防衛戰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#04070F; --ink:#E0F4FF; --muted:#5C7090; --gold:#FFD23D; --red:#FF4D5E; --green:#3DFF7A; --cyan:#3DE0FF; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #0A1020 0%, #04070F 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(4,7,15,.86); border:1px solid rgba(61,224,255,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(4,7,15,.86); border:1px solid rgba(61,224,255,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:50px; bottom:0; display:none; flex-direction:column; align-items:center; gap:6px; }
+  .stage.on{ display:flex; }
+
+  .radar{ position:relative; width:300px; height:30px; border-radius:4px; overflow:hidden;
+    background:#060A14; border:1px solid rgba(61,224,255,.3); }
+  .radarDot{ position:absolute; top:50%; width:4px; height:4px; border-radius:50%; transform:translateY(-50%); }
+
+  .field{ position:relative; width:300px; height:360px; border-radius:6px; overflow:hidden;
+    background:linear-gradient(180deg,#0A1222 0%,#04070F 70%,#0F1A0A 100%); border:1px solid rgba(61,224,255,.25);
+    box-shadow:inset 0 0 30px rgba(61,224,255,.06); }
+
+  .groundLine{ position:absolute; left:0; right:0; height:3px; background:rgba(61,255,122,.35); }
+  .humanEl{ position:absolute; width:14px; height:16px; font-size:14px; line-height:16px; text-align:center; }
+  .landerEl{ position:absolute; width:20px; height:16px; font-size:16px; line-height:16px; text-align:center; }
+  .shipEl{ position:absolute; width:22px; height:14px; font-size:16px; line-height:14px; text-align:center; }
+  .bulletEl{ position:absolute; width:8px; height:3px; background:var(--gold); border-radius:2px; box-shadow:0 0 5px rgba(255,210,61,.9); }
+
+  .ctrlGrid{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr 1fr; gap:5px; width:300px; margin-top:2px; }
+  .cBtn{ font-family:'Noto Sans TC',sans-serif; font-size:11px; font-weight:600; color:#04070F;
+    background:linear-gradient(135deg,var(--cyan),#9df1ff); border:none; padding:13px 1px; border-radius:9px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(61,224,255,.25); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.fireBtn{ background:linear-gradient(135deg,var(--gold),#ffe793); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:200px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--green); text-shadow:0 0 10px rgba(61,255,122,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(2,4,8,.94); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--cyan); text-shadow:0 0 10px rgba(61,224,255,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--cyan); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#04070F;
+    background:linear-gradient(135deg,var(--cyan),#9df1ff); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(61,224,255,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">分<b id="scoreTxt">0</b></div>
+    <div class="pill">👤<b id="humansTxt">6</b></div>
+    <div class="pill">波<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="radar" id="radar"></div>
+    <div class="field" id="field"></div>
+    <div class="ctrlGrid">
+      <button class="cBtn" id="btnLeft">◀</button>
+      <button class="cBtn" id="btnUp">▲</button>
+      <button class="cBtn" id="btnDown">▼</button>
+      <button class="cBtn" id="btnRight">▶</button>
+      <button class="cBtn fireBtn" id="btnFire">🔫</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🛸 太空堡壘防衛戰</h1>
+    <p class="sub">橫向自由飛行太空船，世界環狀無限延伸，可左右雙向飛行！外星人會抓走地面人類，擊落正在擄人的敵機能救回人質，若人類全被擄走家園就淪陷。撐過三波攻勢就能獲勝！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🛸 開始防衛</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__DF_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxShoot(){ playTone(760,0.05,'square',0.05,400); }
+function sfxLanderDie(){ playTone(300,0.1,'square',0.09,100); }
+function sfxRescue(){ playTone(500,0.1,'triangle',0.1); setTimeout(function(){playTone(750,0.12,'triangle',0.1);},100); }
+function sfxAbduct(){ playTone(400,0.3,'sawtooth',0.1,150); }
+function sfxPlayerHit(){ playTone(180,0.25,'sawtooth',0.12,60); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(260,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('df_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('df_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var WORLD_W=900, FIELD_W=300, FIELD_H=360;
+var GROUND_Y=330, TOP_LIMIT=25;
+var LIVES_START=3, TOTAL_WAVES=3;
+var STEP_X=16, STEP_Y=14;
+var BULLET_SPEED=260, BULLET_LIFE=1.0;
+var SEED=20260517;
+
+function wrap(v,max){ v=v%max; if(v<0) v+=max; return v; }
+function wrapDelta(a,b){ var d=wrap(b-a+WORLD_W/2, WORLD_W)-WORLD_W/2; return d; }
+
+function humanCountForWave(w){ return 4+w; }
+function landerCountForWave(w){ return 3+w*2; }
+
+function buildHumans(rng, wave){
+  var n=humanCountForWave(wave);
+  var list=[];
+  for(var i=0;i<n;i++){
+    list.push({ x: (i+0.5)*(WORLD_W/n), y:GROUND_Y, state:'ground' });
+  }
+  return list;
+}
+
+function S0(){
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    score:0,
+    wave:1,
+    humansLost:0,
+    humans:[],
+    landers:[],
+    landerSpawnQueue:0,
+    landerSpawnAcc:0,
+    player:{ x:WORLD_W/2, y:GROUND_Y-80, facing:1 },
+    bullets:[],
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  fresh.humans = buildHumans(fresh.rng, fresh.wave);
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('scoreTxt').textContent=String(S.score);
+  $('humansTxt').textContent=String(S.humans.filter(function(h){return h.state!=='lost';}).length);
+  $('waveTxt').textContent=String(S.wave);
+}
+
+function screenX(worldX){
+  return FIELD_W/2 + wrapDelta(S.player.x, worldX);
+}
+
+function renderRadar(){
+  var html='';
+  S.humans.forEach(function(h){
+    if(h.state==='lost') return;
+    var rx = (h.x/WORLD_W)*300;
+    html += '<div class="radarDot" style="left:'+rx+'px;background:#3DFF7A"></div>';
+  });
+  S.landers.forEach(function(l){
+    var rx = (l.x/WORLD_W)*300;
+    html += '<div class="radarDot" style="left:'+rx+'px;background:'+(l.state==='mutant'?'#FF4D5E':'#FF8A3D')+'"></div>';
+  });
+  var px=(S.player.x/WORLD_W)*300;
+  html += '<div class="radarDot" style="left:'+px+'px;background:#3DE0FF;width:6px;height:6px"></div>';
+  $('radar').innerHTML=html;
+}
+
+function renderField(){
+  var html = '<div class="groundLine" style="top:'+GROUND_Y+'px"></div>';
+  S.humans.forEach(function(h){
+    if(h.state==='lost') return;
+    var sx=screenX(h.x);
+    if(sx<-20||sx>FIELD_W+20) return;
+    html += '<div class="humanEl" style="left:'+(sx-7)+'px;top:'+(h.y-16)+'px">🧍</div>';
+  });
+  S.landers.forEach(function(l){
+    var sx=screenX(l.x);
+    if(sx<-20||sx>FIELD_W+20) return;
+    var icon = l.state==='mutant' ? '👹' : '🛸';
+    html += '<div class="landerEl" style="left:'+(sx-10)+'px;top:'+(l.y-8)+'px">'+icon+'</div>';
+  });
+  S.bullets.forEach(function(b){
+    var sx=screenX(b.x);
+    if(sx<-10||sx>FIELD_W+10) return;
+    html += '<div class="bulletEl" style="left:'+(sx-4)+'px;top:'+(b.y-1.5)+'px"></div>';
+  });
+  var psx=screenX(S.player.x);
+  html += '<div class="shipEl" style="left:'+(psx-11)+'px;top:'+(S.player.y-7)+'px;transform:scaleX('+S.player.facing+')">🚀</div>';
+  $('field').innerHTML=html;
+}
+
+function renderAll(){ renderHUD(); renderRadar(); renderField(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function moveLeft(){ if(S.phase!=='playing') return; S.player.facing=-1; S.player.x=wrap(S.player.x-STEP_X,WORLD_W); }
+function moveRight(){ if(S.phase!=='playing') return; S.player.facing=1; S.player.x=wrap(S.player.x+STEP_X,WORLD_W); }
+function moveUp(){ if(S.phase!=='playing') return; S.player.y=Math.max(TOP_LIMIT,S.player.y-STEP_Y); }
+function moveDown(){ if(S.phase!=='playing') return; S.player.y=Math.min(GROUND_Y-10,S.player.y+STEP_Y); }
+
+function shoot(){
+  if(S.phase!=='playing') return;
+  if(S.bullets.length>=3) return;
+  S.bullets.push({ x:wrap(S.player.x+S.player.facing*12,WORLD_W), y:S.player.y, vx:S.player.facing*BULLET_SPEED, life:BULLET_LIFE });
+  sfxShoot();
+}
+
+function startWaveSpawns(){
+  S.landerSpawnQueue = landerCountForWave(S.wave);
+  S.landerSpawnAcc = 0;
+}
+
+function spawnLander(){
+  var x = S.rng()*WORLD_W;
+  S.landers.push({ x:x, y:TOP_LIMIT+10, vx:0, vy:30, state:'seek', targetIdx:-1 });
+}
+
+function nearestGroundHuman(x){
+  var best=-1, bestD=Infinity;
+  S.humans.forEach(function(h,i){
+    if(h.state!=='ground') return;
+    var d=Math.abs(wrapDelta(x,h.x));
+    if(d<bestD){ bestD=d; best=i; }
+  });
+  return best;
+}
+
+function checkWaveClear(){
+  if(S.phase!=='playing') return;
+  if(S.landerSpawnQueue<=0 && S.landers.length===0){
+    if(S.humans.every(function(h){return h.state==='lost';})){ return; } // handled by lose check elsewhere
+    if(S.wave>=TOTAL_WAVES){
+      S.score += 150;
+      endGame('win','成功擊退三波外星入侵，守住家園！');
+    } else {
+      S.wave += 1;
+      S.humans = buildHumans(S.rng, S.wave);
+      flash('第 '+S.wave+' 波外星入侵！', 'good');
+      startWaveSpawns();
+    }
+  }
+}
+
+function loseLife(reason){
+  S.lives -= 1;
+  flash('💥 '+reason, 'bad');
+  sfxPlayerHit();
+  if(S.lives<=0){
+    endGame('lose','太空船被擊毀！');
+  } else {
+    S.player.x=WORLD_W/2; S.player.y=GROUND_Y-80;
+  }
+}
+
+function updateBullets(dt){
+  for(var i=S.bullets.length-1;i>=0;i--){
+    var b=S.bullets[i];
+    b.x = wrap(b.x+b.vx*dt, WORLD_W);
+    b.life -= dt;
+    if(b.life<=0){ S.bullets.splice(i,1); continue; }
+    var hit=false;
+    for(var j=0;j<S.landers.length;j++){
+      var l=S.landers[j];
+      if(Math.abs(wrapDelta(b.x,l.x))<12 && Math.abs(b.y-l.y)<12){
+        if(l.state==='carrying' && l.targetIdx>=0){
+          var h=S.humans[l.targetIdx];
+          if(h){ h.state='falling'; }
+          S.score += 20;
+          flash('💙 救下人質！', 'good');
+          sfxRescue();
+        } else {
+          S.score += (l.state==='mutant'?40:15);
+          sfxLanderDie();
+        }
+        S.landers.splice(j,1);
+        S.bullets.splice(i,1);
+        hit=true;
+        checkWaveClear();
+        break;
+      }
+    }
+    if(hit) continue;
+  }
+}
+
+function updateLanders(dt){
+  S.landers.forEach(function(l){
+    if(l.state==='seek'){
+      if(l.targetIdx<0 || !S.humans[l.targetIdx] || S.humans[l.targetIdx].state!=='ground'){
+        l.targetIdx = nearestGroundHuman(l.x);
+      }
+      if(l.targetIdx<0){
+        l.y += 15*dt; // idle drift down if nothing to target
+      } else {
+        var h=S.humans[l.targetIdx];
+        var dx=wrapDelta(l.x,h.x);
+        l.x = wrap(l.x + Math.sign(dx)*40*dt, WORLD_W);
+        if(l.y<h.y-10){ l.y += 35*dt; }
+        if(Math.abs(dx)<6 && Math.abs(l.y-(h.y-10))<8){
+          h.state='carried';
+          l.state='carrying';
+          sfxAbduct();
+          flash('⚠️ 人類被擄走！', 'bad');
+        }
+      }
+    } else if(l.state==='carrying'){
+      l.y -= 30*dt;
+      var hh=S.humans[l.targetIdx];
+      if(hh){ hh.x=l.x; hh.y=l.y+10; }
+      if(l.y<=TOP_LIMIT){
+        if(hh){ hh.state='lost'; S.humansLost++; }
+        l.state='mutant';
+        flash('👹 人類已被擄走變異！', 'bad');
+      }
+    } else if(l.state==='mutant'){
+      var dxp=wrapDelta(l.x,S.player.x);
+      l.x = wrap(l.x + Math.sign(dxp)*55*dt, WORLD_W);
+      var dyp=S.player.y-l.y;
+      l.y += Math.sign(dyp)*55*dt;
+      if(Math.abs(dxp)<14 && Math.abs(dyp)<12){
+        S.landers.splice(S.landers.indexOf(l),1);
+        loseLife('被變異體攻擊！');
+      }
+    }
+  });
+
+  // player collision with non-mutant landers too (ramming)
+  for(var i=0;i<S.landers.length;i++){
+    var l2=S.landers[i];
+    if(l2.state==='mutant') continue;
+    var dx2=wrapDelta(S.player.x,l2.x), dy2=S.player.y-l2.y;
+    if(Math.abs(dx2)<14 && Math.abs(dy2)<12){
+      S.landers.splice(i,1);
+      loseLife('撞上敵機！');
+      break;
+    }
+  }
+}
+
+function updateFallingHumans(dt){
+  S.humans.forEach(function(h){
+    if(h.state==='falling'){
+      h.y += 60*dt;
+      if(h.y>=GROUND_Y){ h.y=GROUND_Y; h.state='ground'; }
+    }
+  });
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+
+  if(S.landerSpawnQueue>0){
+    S.landerSpawnAcc += dt;
+    var interval = Math.max(0.8, 2.2 - S.wave*0.3);
+    while(S.landerSpawnAcc>=interval && S.landerSpawnQueue>0){
+      S.landerSpawnAcc -= interval;
+      spawnLander();
+      S.landerSpawnQueue -= 1;
+    }
+  }
+
+  updateBullets(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  updateLanders(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  updateFallingHumans(dt);
+
+  if(S.humans.length>0 && S.humans.every(function(h){return h.state==='lost';})){
+    endGame('lose','所有人類皆被擄走，家園淪陷！');
+    return;
+  }
+
+  checkWaveClear();
+  if(S.phase!=='playing'){ renderAll(); return; }
+
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🎉 防衛成功！', lose:'💥 家園淪陷'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var aliveHumans = S.humans.filter(function(h){return h.state!=='lost';}).length;
+  var stars = result==='win' ? (aliveHumans>=4?3:(aliveHumans>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 波　存活人類 '+aliveHumans+'　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  startWaveSpawns();
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnLeft').addEventListener('click', moveLeft);
+$('btnRight').addEventListener('click', moveRight);
+$('btnUp').addEventListener('click', moveUp);
+$('btnDown').addEventListener('click', moveDown);
+$('btnFire').addEventListener('click', shoot);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key==='ArrowLeft') moveLeft();
+  else if(e.key==='ArrowRight') moveRight();
+  else if(e.key==='ArrowUp') moveUp();
+  else if(e.key==='ArrowDown') moveDown();
+  else if(e.key===' ') shoot();
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__DF = {
+  state:S,
+  start:function(){ startGame(); },
+  moveLeft:function(){ moveLeft(); },
+  moveRight:function(){ moveRight(); },
+  moveUp:function(){ moveUp(); },
+  moveDown:function(){ moveDown(); },
+  shoot:function(){ shoot(); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
