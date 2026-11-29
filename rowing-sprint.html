@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__RW_AC && window.__RW_AC.state==='suspended'){ window.__RW_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>划船競速大賽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#07202B; --ink:#F2FBFF; --muted:#79A3AE; --gold:#FFD23D; --red:#FF4D5E; --water:#3DD6C8; --deep:#021016; --amber:#FFA552; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #0E3340 0%, #07202B 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px; flex-wrap:wrap;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(7,32,43,.86); border:1px solid rgba(61,214,200,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(7,32,43,.86); border:1px solid rgba(61,214,200,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:56px; bottom:0; display:none; flex-direction:column; align-items:center; gap:10px; }
+  .stage.on{ display:flex; }
+
+  .river{ position:relative; width:300px; height:150px; border-radius:16px; overflow:hidden; padding-top:6px;
+    background:repeating-linear-gradient(180deg,#0A3B47 0px,#0A3B47 18px,#0E4654 18px,#0E4654 36px); border:2px solid rgba(61,214,200,.3); }
+  .lane{ position:relative; height:28px; margin-top:6px; }
+  .laneLabel{ position:absolute; left:4px; top:3px; font-size:9px; color:var(--muted); z-index:2; }
+  .finishLine{ position:absolute; right:6px; top:0; bottom:0; width:3px; background:repeating-linear-gradient(0deg,#fff 0,#fff 5px,#000 5px,#000 10px); }
+  .boat{ position:absolute; top:6px; font-size:18px; transition:left .08s linear; }
+
+  .strokeZone{ position:relative; width:300px; height:54px; border-radius:10px; background:rgba(0,0,0,.35);
+    border:1px solid rgba(61,214,200,.3); overflow:hidden; }
+  .catchZone{ position:absolute; left:35%; width:30%; top:0; bottom:0; background:rgba(61,214,200,.22); border-left:2px dashed var(--water); border-right:2px dashed var(--water); }
+  .indicator{ position:absolute; top:0; bottom:0; width:4px; background:var(--gold); box-shadow:0 0 10px rgba(255,210,61,.8); left:0%; }
+  .strokeHint{ position:absolute; bottom:3px; left:0; right:0; text-align:center; font-size:9px; color:var(--muted); font-family:'Press Start 2P',monospace; }
+
+  .meterRow{ display:flex; gap:10px; width:300px; }
+  .meterWrap{ flex:1; }
+  .meterLbl{ font-size:10px; color:var(--muted); margin-bottom:2px; font-family:'Press Start 2P',monospace; }
+  .meterBarWrap{ height:14px; border-radius:7px; background:rgba(0,0,0,.4); border:1px solid rgba(61,214,200,.3); overflow:hidden; }
+  .speedFill{ height:100%; background:linear-gradient(90deg,var(--water),#fff); width:0%; }
+  .burstFill{ height:100%; background:linear-gradient(90deg,var(--amber),var(--gold)); width:0%; }
+  .burstFill.full{ background:linear-gradient(90deg,#fff,var(--gold)); }
+
+  .rateRow{ display:flex; gap:6px; width:300px; }
+  .rateBtn{ flex:1; font-size:11px; font-family:'Press Start 2P',monospace; background:rgba(255,255,255,.06); color:var(--ink);
+    border:1px solid rgba(255,255,255,.18); padding:8px 4px; border-radius:8px; cursor:pointer; }
+  .rateBtn.active{ background:linear-gradient(135deg,var(--water),#9ef0e8); color:#07202B; border-color:transparent; }
+  .rateBtn:active{ transform:scale(.95); }
+
+  .ctrlGrid{ display:flex; gap:10px; width:300px; justify-content:center; }
+  .cBtn{ font-size:16px; font-family:'Noto Sans TC',sans-serif; font-weight:700; background:linear-gradient(135deg,var(--water),#9ef0e8); border:none; padding:16px 10px; border-radius:12px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(61,214,200,.25); color:#07202B; flex:1; }
+  .cBtn.burst{ background:linear-gradient(135deg,var(--amber),var(--gold)); box-shadow:0 5px 14px rgba(255,165,82,.25); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn:disabled{ opacity:.35; cursor:default; }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:150px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--water); text-shadow:0 0 10px rgba(61,214,200,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.6); }
+  .flashTxt.epic{ color:var(--gold); text-shadow:0 0 14px rgba(255,210,61,.8); font-size:14px; }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(2,16,22,.95); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:13px; margin:0; color:var(--water); text-shadow:0 0 10px rgba(61,214,200,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--gold); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .confetti{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+  .confetti span{ position:absolute; top:-10px; font-size:16px; animation:fall 2.6s linear infinite; }
+  @keyframes fall{ to{ transform:translateY(680px) rotate(360deg); opacity:0; } }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#07202B;
+    background:linear-gradient(135deg,var(--water),#9ef0e8); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(61,214,200,.3); letter-spacing:.5px; position:relative; z-index:2; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; position:relative; z-index:2; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">⏱<b id="timeTxt">0.0</b></div>
+    <div class="pill">輪<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="river" id="river"></div>
+    <div class="strokeZone" id="strokeZone">
+      <div class="catchZone"></div>
+      <div class="indicator" id="indicator"></div>
+      <div class="strokeHint">抓準中央綠區划槳！</div>
+    </div>
+    <div class="meterRow">
+      <div class="meterWrap">
+        <div class="meterLbl">速度</div>
+        <div class="meterBarWrap"><div class="speedFill" id="speedFill"></div></div>
+      </div>
+      <div class="meterWrap">
+        <div class="meterLbl">爆發能量</div>
+        <div class="meterBarWrap"><div class="burstFill" id="burstFill"></div></div>
+      </div>
+    </div>
+    <div class="rateRow">
+      <button class="rateBtn" id="rateRelaxed">🌊 放鬆</button>
+      <button class="rateBtn active" id="rateSteady">➡ 穩定</button>
+      <button class="rateBtn" id="rateSprint">⚡ 衝刺</button>
+    </div>
+    <div class="ctrlGrid" id="ctrlGrid">
+      <button class="cBtn" id="btnRow">🚣 划槳！</button>
+      <button class="cBtn burst" id="btnBurst" disabled>💥 終極爆發！</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🚣 划船競速大賽</h1>
+    <p class="sub">划槳指示條會在節奏區間內左右移動，抓準正中央的綠色區域按下「划槳」才能獲得最大推進力，偏離越遠失誤越大；選擇放鬆／穩定／衝刺三種划槳節奏：節奏越快划槳頻率越高但反應時間越短！連續抓準會累積爆發能量，集滿後按下「終極爆發」可瞬間暴衝超車，率先衝線才能晉級，三輪稱霸才是真正冠軍！</p>
+    <div class="stat">最佳紀錄 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🏁 開始比賽</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <div class="confetti" id="confetti"></div>
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__RW_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxGood(q){ playTone(420+q*220,0.09,'triangle',0.08); }
+function sfxBad(){ playTone(160,0.18,'sawtooth',0.08,100); }
+function sfxBurst(){ playTone(220,0.4,'sawtooth',0.12,900); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.25,'square',0.14);},330); }
+function sfxLose(){ playTone(250,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('rw_best'); return v?parseFloat(v):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('rw_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var RACE_LENGTH=100, LIVES_START=3, TOTAL_WAVES=3, SEED=20260517;
+var CATCH_CENTER=50, CATCH_HALF=15;
+var DRAG=9, BURST_GAIN_GOOD=14, BURST_SPEED_BOOST=26, BAD_SPEED_PENALTY=4;
+
+var RATE_CONFIG={
+  relaxed:{cycle:1.5, power:12},
+  steady:{cycle:1.05, power:9},
+  sprint:{cycle:0.72, power:6.5}
+};
+
+function aiTimesForWave(rng, wave){
+  var base = wave===1 ? [9.4,9.8,10.2] : wave===2 ? [8.6,9.0,9.4] : [7.8,8.2,8.6];
+  return base.map(function(t){ return Math.max(3, t + (rng()-0.5)*0.5); });
+}
+
+function S0(){
+  return {
+    phase:'menu',
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    wave:1,
+    rateMode:'steady',
+    indicatorPos:0,
+    speed:0,
+    burst:0,
+    progress:0,
+    raceTimer:0,
+    aiTimes:[],
+    aiProgress:[0,0,0],
+    finished:false,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetHeat(){
+  S.rateMode='steady';
+  S.indicatorPos=0;
+  S.speed=0;
+  S.burst=0;
+  S.progress=0;
+  S.raceTimer=0;
+  S.aiTimes=aiTimesForWave(S.rng, S.wave);
+  S.aiProgress=[0,0,0];
+  S.finished=false;
+}
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+  resetHeat();
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderRiver(){
+  var html='';
+  var lanes=[
+    {label:'YOU', pos:S.progress, icon:'🚣'},
+    {label:'CPU1', pos:S.aiProgress[0], icon:'🚤'},
+    {label:'CPU2', pos:S.aiProgress[1], icon:'🚤'},
+    {label:'CPU3', pos:S.aiProgress[2], icon:'🚤'}
+  ];
+  lanes.forEach(function(ln){
+    var pct = Math.min(90, (ln.pos/RACE_LENGTH)*90);
+    html += '<div class="lane"><span class="laneLabel">'+ln.label+'</span><div class="finishLine"></div><span class="boat" style="left:'+pct+'%">'+ln.icon+'</span></div>';
+  });
+  $('river').innerHTML = html;
+}
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('timeTxt').textContent=S.raceTimer.toFixed(1);
+  $('waveTxt').textContent=String(S.wave);
+  $('speedFill').style.width=Math.min(100, S.speed/30*100)+'%';
+  $('burstFill').style.width=Math.max(0, Math.min(100, S.burst))+'%';
+  $('burstFill').className='burstFill'+(S.burst>=100?' full':'');
+  $('indicator').style.left=Math.max(0, Math.min(98, S.indicatorPos))+'%';
+  $('btnBurst').disabled = S.burst < 100;
+  ['rateRelaxed','rateSteady','rateSprint'].forEach(function(id,i){
+    var modes=['relaxed','steady','sprint'];
+    $(id).classList.toggle('active', S.rateMode===modes[i]);
+  });
+}
+
+function renderAll(){ renderRiver(); renderHUD(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function setRate(mode){
+  if(S.phase!=='playing' || S.finished) return;
+  if(!RATE_CONFIG[mode]) return;
+  S.rateMode = mode;
+  renderAll();
+}
+
+function pressRow(){
+  if(S.phase!=='playing' || S.finished) return;
+  var dist = Math.abs(S.indicatorPos - CATCH_CENTER);
+  var cfg = RATE_CONFIG[S.rateMode];
+  if(dist <= CATCH_HALF){
+    var quality = 1 - dist/CATCH_HALF;
+    S.speed += cfg.power * (0.5 + 0.5*quality);
+    S.burst = Math.min(100, S.burst + BURST_GAIN_GOOD*quality);
+    sfxGood(quality);
+    if(quality>0.85) flash('✨ 完美划槳！', 'good');
+  } else {
+    S.speed = Math.max(0, S.speed - BAD_SPEED_PENALTY);
+    S.burst = 0;
+    sfxBad();
+    flash('💦 划槳失準！', 'bad');
+  }
+  S.indicatorPos = 0;
+  renderAll();
+}
+
+function pressBurst(){
+  if(S.phase!=='playing' || S.finished) return;
+  if(S.burst < 100) return;
+  S.speed += BURST_SPEED_BOOST;
+  S.burst = 0;
+  sfxBurst();
+  flash('💥 終極爆發衝刺！', 'epic');
+  renderAll();
+}
+
+function finishRace(){
+  S.finished = true;
+  var fasterCount = S.aiTimes.filter(function(t){ return t < S.raceTimer; }).length;
+  var placement = fasterCount+1;
+  if(placement===1){
+    if(S.wave>=TOTAL_WAVES){
+      endGame('win','三輪競速皆率先衝線，榮登划船競速總冠軍！');
+    } else {
+      flash('🥇 第一名衝線！晉級下一輪！', 'good');
+      S.wave += 1;
+      resetHeat();
+    }
+  } else {
+    loseHeat('只拿到第'+placement+'名，未能晉級！');
+  }
+}
+
+function loseHeat(reason){
+  S.lives -= 1;
+  flash('💥 '+reason, 'bad');
+  if(S.lives<=0){
+    endGame('lose','體能耗盡，最終未能完賽！');
+  } else {
+    resetHeat();
+  }
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing' || S.finished) return;
+
+  S.speed = Math.max(0, S.speed - DRAG*dt);
+
+  var cfg = RATE_CONFIG[S.rateMode];
+  S.indicatorPos += (100/cfg.cycle)*dt;
+  if(S.indicatorPos >= 100){
+    S.indicatorPos = 0;
+    S.speed = Math.max(0, S.speed - BAD_SPEED_PENALTY*0.5);
+    S.burst = 0;
+  }
+
+  for(var i=0;i<S.aiTimes.length;i++){
+    S.aiProgress[i] = Math.min(RACE_LENGTH, (S.raceTimer/S.aiTimes[i])*RACE_LENGTH);
+  }
+
+  S.progress += S.speed*dt*0.5;
+  S.raceTimer += dt;
+
+  if(S.progress >= RACE_LENGTH){
+    S.progress = RACE_LENGTH;
+    finishRace();
+    renderAll();
+    return;
+  }
+
+  renderAll();
+}
+
+function spawnConfetti(){
+  var el=$('confetti');
+  var icons=['🎉','🎊','⭐','🏆','✨'];
+  var html='';
+  for(var i=0;i<24;i++){
+    var left=Math.random()*100;
+    var delay=Math.random()*1.5;
+    var icon=icons[Math.floor(Math.random()*icons.length)];
+    html += '<span style="left:'+left+'%; animation-delay:'+delay+'s;">'+icon+'</span>';
+  }
+  el.innerHTML=html;
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🏆 總冠軍誕生！', lose:'💥 挑戰失敗'};
+  $('winTitle').textContent=titleMap[result];
+  var finalTime=S.raceTimer;
+  var isNew = result==='win' && (S.best===null || finalTime<S.best);
+  if(isNew){ S.best=finalTime; saveBest(finalTime); }
+  var stars = result==='win' ? (S.lives>=2?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 輪　完賽時間 '+finalTime.toFixed(1)+' 秒'+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win'){ sfxWin(); spawnConfetti(); } else { sfxLose(); $('confetti').innerHTML=''; }
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnRow').addEventListener('click', pressRow);
+$('btnBurst').addEventListener('click', pressBurst);
+$('rateRelaxed').addEventListener('click', function(){ setRate('relaxed'); });
+$('rateSteady').addEventListener('click', function(){ setRate('steady'); });
+$('rateSprint').addEventListener('click', function(){ setRate('sprint'); });
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key===' '){ pressRow(); }
+  if(e.key==='Enter'){ pressBurst(); }
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? S.best.toFixed(1)+' 秒' : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? S.best.toFixed(1)+' 秒' : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__RW = {
+  state:S,
+  start:function(){ startGame(); },
+  pressRow:function(){ pressRow(); },
+  pressBurst:function(){ pressBurst(); },
+  setRate:function(mode){ setRate(mode); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
