@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>音階爬梯賽跑</title>
+<style>
+  :root{
+    --bg1:#081222; --bg2:#0e2440; --accent:#4affc9; --accent2:#ffcf4a;
+    --good:#4affa0; --bad:#ff5c5c; --fg:#eefaff; --muted:#7ea8c9;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg1);overflow:hidden;font-family:'Segoe UI',"PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;}
+  #app{
+    position:fixed;inset:0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(74,255,201,0.14), transparent 55%),
+      radial-gradient(circle at 85% 90%, rgba(255,207,74,0.1), transparent 55%),
+      linear-gradient(170deg, var(--bg1), var(--bg2));
+    color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    user-select:none;
+  }
+  .hud{
+    position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:center; padding:14px 16px; font-size:14px; color:var(--muted); z-index:5;
+  }
+  .hud b{color:var(--fg); font-weight:700;}
+  .hud .lives{color:var(--bad); letter-spacing:2px;}
+  #menuBtn{
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--fg);
+    border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer;
+  }
+  .screen{
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; width:100%; max-width:420px; z-index:4;
+  }
+  .screen.show{display:flex;}
+  .title{
+    font-size:27px; font-weight:800; letter-spacing:2px; margin:0 0 6px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:14px; margin-bottom:22px; line-height:1.6;}
+  .btn{
+    background:linear-gradient(135deg,var(--accent),#1f9e78); color:#03140e; border:none;
+    padding:14px 36px; border-radius:30px; font-size:17px; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 24px rgba(74,255,201,0.3); margin-top:8px;
+  }
+  #playArea{display:none; flex-direction:column; align-items:center; width:100%; height:100%; position:relative;}
+  #playArea.show{display:flex;}
+  .waveBadge{
+    position:fixed; top:40px; left:50%; transform:translateX(-50%); font-size:12px;
+    color:var(--muted); letter-spacing:2px; z-index:5;
+  }
+  #progWrap{
+    position:absolute; top:72px; left:50%; transform:translateX(-50%); width:70vw; max-width:280px;
+    z-index:5; text-align:center;
+  }
+  #progLbl{ font-size:12px; color:var(--muted); margin-bottom:4px; }
+  #progBarWrap{ height:8px; border-radius:5px; background:rgba(255,255,255,0.1); overflow:hidden; }
+  #progBar{ height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .08s linear; }
+
+  #laneWrap{
+    position:relative; width:110px; height:100%; margin-top:40px; margin-bottom:24px;
+  }
+  #lane{
+    position:absolute; left:50%; transform:translateX(-50%); top:10%; bottom:10%; width:10px;
+    background:rgba(255,255,255,0.08); border-radius:6px;
+  }
+  .marker{
+    position:absolute; left:50%; transform:translate(-50%, 50%); width:46px; height:46px;
+    border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:22px;
+  }
+  #targetMarker{ background:rgba(255,207,74,0.18); border:2px solid var(--accent2); box-shadow:0 0 16px rgba(255,207,74,0.5); }
+  #tolBand{
+    position:absolute; left:50%; transform:translate(-50%, 50%); width:70px;
+    background:rgba(74,255,201,0.12); border-top:1px dashed rgba(74,255,201,0.5); border-bottom:1px dashed rgba(74,255,201,0.5);
+  }
+  #playerMarker{ background:rgba(74,255,201,0.25); border:2px solid var(--accent); box-shadow:0 0 16px rgba(74,255,201,0.6); z-index:2; }
+  #playerMarker.intol{ background:rgba(74,255,160,0.55); }
+
+  #holdHint{ text-align:center; color:var(--muted); font-size:13px; padding-bottom:18px; letter-spacing:1px; }
+  #holdBtn{
+    width:140px; height:48px; border-radius:24px; background:rgba(255,255,255,0.08);
+    border:2px solid rgba(255,255,255,0.2); color:var(--fg); font-size:15px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; margin-bottom:14px; user-select:none;
+  }
+  #holdBtn.active{ background:rgba(74,255,201,0.3); border-color:var(--accent); }
+  .rowBtns{ display:flex; gap:12px; }
+  #finalStats{ font-size:16px; margin:10px 0 20px; color:var(--fg); line-height:1.8; }
+  #finalStats b{ color:var(--accent); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hud" id="hudBar" style="display:none;">
+    <div>第 <b id="hudWave">1</b>/3 輪</div>
+    <div class="lives" id="hudLives">❤❤❤</div>
+    <button id="menuBtn">暫停</button>
+  </div>
+
+  <div class="screen show" id="screenMenu">
+    <div class="title">音階爬梯賽跑</div>
+    <div class="sub">黃色音階球會自己上下漂移，<br>
+      按住畫面讓你的綠色音符球往上爬，放開則會往下掉——<br>
+      盡量讓它待在黃色音階球附近，累積足夠的貼合時間即可過關！</div>
+    <button class="btn" id="btnStart">開始遊戲</button>
+  </div>
+
+  <div class="screen" id="screenPaused">
+    <div class="title" style="font-size:24px;">已暫停</div>
+    <button class="btn" id="btnResume">繼續遊戲</button>
+  </div>
+
+  <div class="screen" id="screenWin">
+    <div class="title" id="winTitle" style="font-size:24px;">挑戰完成！</div>
+    <div id="finalStats"></div>
+    <div class="rowBtns">
+      <button class="btn" id="btnRetry">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="playArea">
+    <div class="waveBadge" id="waveBadge">WAVE 1</div>
+    <div id="progWrap">
+      <div id="progLbl">貼合時間 0.0 / 8.0s</div>
+      <div id="progBarWrap"><div id="progBar"></div></div>
+    </div>
+    <div id="laneWrap">
+      <div id="lane"></div>
+      <div id="tolBand"></div>
+      <div class="marker" id="targetMarker">🎵</div>
+      <div class="marker" id="playerMarker">🎤</div>
+    </div>
+    <div id="holdHint">按住畫面向上爬　放開則下墜</div>
+    <div id="holdBtn">按住上升 ▲</div>
+  </div>
+
+</div>
+<script>
+(function(){
+  'use strict';
+  const SEED = 20260517;
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  let rng = mulberry32(SEED);
+
+  const TOTAL_WAVES = 3;
+  const LIVES_START = 3;
+
+  function goodTimeNeededForWave(w){ return [8,10,12][w-1]; }
+  function roundTimeLimitForWave(w){ return [20,24,28][w-1]; }
+  function toleranceForWave(w){ return [9,7,5.5][w-1]; }
+  function maxVelocityForWave(w){ return [55,62,70][w-1]; }
+  function accelForWave(w){ return [150,160,170][w-1]; }
+
+  const S = {
+    phase:'menu', wave:1, lives:LIVES_START,
+    targetY:50, playerY:50, velocity:0, holdInput:false,
+    elapsedTime:0, goodTime:0, roundTimeLimit:20, tolerance:9,
+    params:{amp1:18,amp2:8,freq1:0.3,freq2:0.6,phase1:0,phase2:0},
+    bestScore:0, totalGoodTime:0,
+    manual:false, _runSeedOffset:0
+  };
+  try{ S.bestScore = parseFloat(localStorage.getItem('pl_best')||'0') || 0; }catch(e){}
+
+  const el = {
+    hudBar: document.getElementById('hudBar'),
+    hudWave: document.getElementById('hudWave'),
+    hudLives: document.getElementById('hudLives'),
+    menuBtn: document.getElementById('menuBtn'),
+    screenMenu: document.getElementById('screenMenu'),
+    screenPaused: document.getElementById('screenPaused'),
+    screenWin: document.getElementById('screenWin'),
+    btnStart: document.getElementById('btnStart'),
+    btnResume: document.getElementById('btnResume'),
+    btnRetry: document.getElementById('btnRetry'),
+    winTitle: document.getElementById('winTitle'),
+    finalStats: document.getElementById('finalStats'),
+    playArea: document.getElementById('playArea'),
+    waveBadge: document.getElementById('waveBadge'),
+    progLbl: document.getElementById('progLbl'),
+    progBar: document.getElementById('progBar'),
+    laneWrap: document.getElementById('laneWrap'),
+    targetMarker: document.getElementById('targetMarker'),
+    playerMarker: document.getElementById('playerMarker'),
+    tolBand: document.getElementById('tolBand'),
+    holdBtn: document.getElementById('holdBtn')
+  };
+
+  function computeTarget(t){
+    const p = S.params;
+    let y = 50 + p.amp1*Math.sin(p.freq1*t + p.phase1) + p.amp2*Math.sin(p.freq2*t + p.phase2);
+    return Math.max(8, Math.min(92, y));
+  }
+
+  function newRound(){
+    S.params = {
+      amp1: 16 + rng()*12,
+      amp2: 6 + rng()*8,
+      freq1: 0.22 + rng()*0.18,
+      freq2: 0.45 + rng()*0.3,
+      phase1: rng()*6.283,
+      phase2: rng()*6.283
+    };
+    S.elapsedTime = 0;
+    S.goodTime = 0;
+    S.roundTimeLimit = roundTimeLimitForWave(S.wave);
+    S.tolerance = toleranceForWave(S.wave);
+    S.playerY = 50;
+    S.velocity = 0;
+    S.targetY = computeTarget(0);
+  }
+
+  function start(){
+    rng = mulberry32(SEED + S._runSeedOffset);
+    S._runSeedOffset += 1;
+    S.phase = 'playing';
+    S.wave = 1;
+    S.lives = LIVES_START;
+    S.totalGoodTime = 0;
+    S.holdInput = false;
+    newRound();
+    renderAll();
+  }
+
+  function finishWin(won){
+    try{
+      if (S.totalGoodTime > S.bestScore){
+        S.bestScore = S.totalGoodTime;
+        localStorage.setItem('pl_best', String(S.bestScore));
+      }
+    }catch(e){}
+    S.phase = 'win';
+    S.won = won;
+  }
+
+  function setHold(v){ S.holdInput = !!v; }
+
+  function updateGame(dt){
+    if (S.phase !== 'playing') return;
+    S.elapsedTime += dt;
+    S.targetY = computeTarget(S.elapsedTime);
+
+    const maxV = maxVelocityForWave(S.wave);
+    const acc = accelForWave(S.wave);
+    const desiredV = S.holdInput ? maxV : -maxV;
+    if (S.velocity < desiredV){
+      S.velocity = Math.min(desiredV, S.velocity + acc*dt);
+    } else if (S.velocity > desiredV){
+      S.velocity = Math.max(desiredV, S.velocity - acc*dt);
+    }
+    S.playerY += S.velocity*dt;
+    if (S.playerY < 0){ S.playerY = 0; S.velocity = 0; }
+    if (S.playerY > 100){ S.playerY = 100; S.velocity = 0; }
+
+    const diff = Math.abs(S.playerY - S.targetY);
+    if (diff <= S.tolerance){
+      S.goodTime += dt;
+      S.totalGoodTime += dt;
+    }
+
+    const needed = goodTimeNeededForWave(S.wave);
+    if (S.goodTime >= needed){
+      S.wave += 1;
+      if (S.wave > TOTAL_WAVES){ finishWin(true); return; }
+      newRound();
+      return;
+    }
+    if (S.elapsedTime >= S.roundTimeLimit){
+      S.lives -= 1;
+      if (S.lives <= 0){ finishWin(false); return; }
+      newRound();
+    }
+  }
+
+  function renderAll(){
+    el.screenMenu.classList.toggle('show', S.phase==='menu');
+    el.screenPaused.classList.toggle('show', S.phase==='paused');
+    el.screenWin.classList.toggle('show', S.phase==='win');
+    el.playArea.classList.toggle('show', S.phase==='playing' || S.phase==='paused');
+    el.hudBar.style.display = (S.phase==='playing'||S.phase==='paused') ? 'flex' : 'none';
+
+    if (S.phase === 'win'){
+      el.winTitle.textContent = S.won ? '🎉 挑戰完成！' : '爬梯中斷...';
+      el.finalStats.innerHTML = `累積貼合時間 <b>${S.totalGoodTime.toFixed(1)}s</b>　最佳紀錄 <b>${S.bestScore.toFixed(1)}s</b>`;
+    }
+
+    if (S.phase !== 'playing' && S.phase !== 'paused') return;
+
+    el.hudWave.textContent = String(S.wave);
+    el.hudLives.textContent = '❤'.repeat(Math.max(0,S.lives)) + '🖤'.repeat(Math.max(0, LIVES_START - Math.max(0,S.lives)));
+    el.waveBadge.textContent = 'WAVE ' + S.wave;
+
+    const needed = goodTimeNeededForWave(S.wave);
+    el.progLbl.textContent = `貼合時間 ${S.goodTime.toFixed(1)} / ${needed.toFixed(1)}s`;
+    el.progBar.style.width = Math.min(100, (S.goodTime/needed)*100) + '%';
+
+    const laneH = el.laneWrap.clientHeight || 500;
+    const usableTop = laneH*0.1, usableBottom = laneH*0.9;
+    const usableH = usableBottom - usableTop;
+    function yToPx(y){ return laneH - (usableTop + (y/100)*usableH); }
+
+    el.targetMarker.style.bottom = yToPx(S.targetY) * -1 + laneH + 'px'; // placeholder, fixed below
+    el.targetMarker.style.top = (laneH - yToPx(S.targetY)) + 'px';
+    el.targetMarker.style.bottom = 'auto';
+
+    const targetPx = usableTop + usableH - (S.targetY/100)*usableH;
+    const playerPx = usableTop + usableH - (S.playerY/100)*usableH;
+    el.targetMarker.style.top = targetPx + 'px';
+    el.playerMarker.style.top = playerPx + 'px';
+    el.tolBand.style.top = (targetPx - (S.tolerance/100)*usableH) + 'px';
+    el.tolBand.style.height = ((S.tolerance*2/100)*usableH) + 'px';
+
+    const diff = Math.abs(S.playerY - S.targetY);
+    el.playerMarker.classList.toggle('intol', diff <= S.tolerance);
+    el.holdBtn.classList.toggle('active', S.holdInput);
+  }
+
+  function setManual(v){ S.manual = !!v; }
+  function advance(seconds){
+    const steps = Math.ceil(seconds/0.05);
+    for (let i=0;i<steps;i++){ updateGame(0.05); }
+    renderAll();
+  }
+  function forceEnd(result){
+    S.phase = 'win';
+    S.won = (result === 'win');
+    renderAll();
+  }
+  function isGameOver(){ return S.phase === 'win'; }
+
+  function onDown(e){
+    if (S.phase !== 'playing') return;
+    setHold(true);
+  }
+  function onUp(e){
+    setHold(false);
+  }
+  el.holdBtn.addEventListener('pointerdown', onDown);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
+  document.addEventListener('keydown', (e)=>{
+    if (S.phase !== 'playing') return;
+    if (e.code === 'Space' || e.key === 'ArrowUp'){ setHold(true); }
+  });
+  document.addEventListener('keyup', (e)=>{
+    if (e.code === 'Space' || e.key === 'ArrowUp'){ setHold(false); }
+  });
+
+  el.btnStart.addEventListener('click', ()=>{ start(); });
+  el.btnRetry.addEventListener('click', ()=>{ start(); });
+  el.menuBtn.addEventListener('click', ()=>{
+    if (S.phase === 'playing'){ S.holdInput=false; S.phase = 'paused'; renderAll(); }
+  });
+  el.btnResume.addEventListener('click', ()=>{
+    if (S.phase === 'paused'){ S.phase = 'playing'; renderAll(); }
+  });
+
+  let lastT = performance.now();
+  function loop(t){
+    const dt = Math.min(0.1, (t-lastT)/1000);
+    lastT = t;
+    if (S.phase === 'playing' && !S.manual){
+      updateGame(dt);
+      renderAll();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  renderAll();
+
+  window.__PL = { state:S, start, setHold, setManual, advance, forceEnd, isGameOver };
+})();
+</script>
+</body>
+</html>
