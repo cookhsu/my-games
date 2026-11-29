@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>聽音辨色反應賽</title>
+<style>
+  :root{
+    --bg1:#120a1c; --bg2:#1f1038; --accent:#ffb84a; --accent2:#ff5c9d;
+    --good:#4affa0; --bad:#ff5c5c; --fg:#f6f1ff; --muted:#a79bd6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg1);overflow:hidden;font-family:'Segoe UI',"PingFang TC","Microsoft JhengHei",sans-serif;}
+  #app{
+    position:fixed;inset:0;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,184,74,0.16), transparent 55%),
+      radial-gradient(circle at 80% 85%, rgba(255,92,157,0.14), transparent 55%),
+      linear-gradient(165deg, var(--bg1), var(--bg2));
+    color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    user-select:none;
+  }
+  .hud{
+    position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:center; padding:14px 16px; font-size:14px; color:var(--muted); z-index:5;
+  }
+  .hud b{color:var(--fg); font-weight:700;}
+  .hud .lives{color:var(--bad); letter-spacing:2px;}
+  #menuBtn{
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--fg);
+    border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer;
+  }
+  .screen{
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; width:100%; max-width:420px; z-index:4;
+  }
+  .screen.show{display:flex;}
+  .title{
+    font-size:27px; font-weight:800; letter-spacing:2px; margin:0 0 6px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:14px; margin-bottom:22px; line-height:1.6;}
+  .btn{
+    background:linear-gradient(135deg,var(--accent),#c2792a); color:#1c1206; border:none;
+    padding:14px 36px; border-radius:30px; font-size:17px; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 24px rgba(255,184,74,0.35); margin-top:8px;
+  }
+  #playArea{display:none; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%;}
+  #playArea.show{display:flex;}
+  .waveBadge{
+    position:fixed; top:40px; left:50%; transform:translateX(-50%); font-size:12px;
+    color:var(--muted); letter-spacing:2px; z-index:5;
+  }
+  #progLbl{
+    margin-top:70px; font-size:13px; color:var(--muted); letter-spacing:1px;
+  }
+  #timeBarWrap{
+    width:70vw; max-width:280px; height:6px; border-radius:4px; background:rgba(255,255,255,0.1);
+    overflow:hidden; margin:10px 0 24px;
+  }
+  #timeBar{ height:100%; width:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .05s linear; }
+  #wordDisplay{
+    font-size:64px; font-weight:800; min-height:90px; display:flex; align-items:center; justify-content:center;
+    text-shadow:0 0 24px currentColor; margin-bottom:8px;
+  }
+  #feedbackLbl{ min-height:26px; font-size:16px; font-weight:700; margin-bottom:18px; }
+  #feedbackLbl.good{ color:var(--good); }
+  #feedbackLbl.bad{ color:var(--bad); }
+  #pads{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px; width:78vw; max-width:300px;
+  }
+  .pad{
+    aspect-ratio:2/1; border-radius:18px; display:flex; align-items:center; justify-content:center;
+    font-size:18px; font-weight:700; color:#fff; border:2px solid rgba(255,255,255,0.15); cursor:pointer;
+    transition:transform .08s ease, filter .08s ease;
+  }
+  .pad:active{ transform:scale(0.93); }
+  .pad.disabled{ opacity:0.45; pointer-events:none; }
+  .rowBtns{ display:flex; gap:12px; }
+  #finalStats{ font-size:16px; margin:10px 0 20px; color:var(--fg); line-height:1.8; }
+  #finalStats b{ color:var(--accent); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hud" id="hudBar" style="display:none;">
+    <div>第 <b id="hudWave">1</b>/3 輪</div>
+    <div class="lives" id="hudLives">❤❤❤</div>
+    <button id="menuBtn">暫停</button>
+  </div>
+
+  <div class="screen show" id="screenMenu">
+    <div class="title">聽音辨色反應賽</div>
+    <div class="sub">螢幕會出現一個「顏色文字」，但文字的顏色可能跟文字的意思不一樣！<br>
+      請忽略文字內容，只看它顯示的「墨水顏色」，在時間用完前點選對應顏色按鈕。</div>
+    <button class="btn" id="btnStart">開始遊戲</button>
+  </div>
+
+  <div class="screen" id="screenPaused">
+    <div class="title" style="font-size:24px;">已暫停</div>
+    <button class="btn" id="btnResume">繼續遊戲</button>
+  </div>
+
+  <div class="screen" id="screenWin">
+    <div class="title" id="winTitle" style="font-size:24px;">挑戰完成！</div>
+    <div id="finalStats"></div>
+    <div class="rowBtns">
+      <button class="btn" id="btnRetry">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="playArea">
+    <div class="waveBadge" id="waveBadge">WAVE 1</div>
+    <div id="progLbl">第 1/8 題</div>
+    <div id="timeBarWrap"><div id="timeBar"></div></div>
+    <div id="wordDisplay"></div>
+    <div id="feedbackLbl"></div>
+    <div id="pads">
+      <div class="pad" data-i="0" style="background:#ff4d4d;">紅</div>
+      <div class="pad" data-i="1" style="background:#3d8bff;">藍</div>
+      <div class="pad" data-i="2" style="background:#3ddc6b;">綠</div>
+      <div class="pad" data-i="3" style="background:#ffd23d; color:#3a2e00;">黃</div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+  'use strict';
+  const NAMES = ['紅','藍','綠','黃'];
+  const HEX = ['#ff4d4d','#3d8bff','#3ddc6b','#ffd23d'];
+  const SEED = 20260517;
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  let rng = mulberry32(SEED);
+
+  const TOTAL_WAVES = 3;
+  const LIVES_START = 3;
+  const PASS_RATIO = 0.7;
+  const FEEDBACK_DUR = 0.35;
+
+  function trialsForWave(w){ return [8,10,12][w-1]; }
+  function timeLimitForWave(w){ return [1.4,1.05,0.8][w-1]; }
+  function incongruentChanceForWave(w){ return [0.55,0.7,0.8][w-1]; }
+
+  const S = {
+    phase:'menu', subPhase:'trial', wave:1, lives:LIVES_START,
+    trialIndex:0, trialsTotal:0, correctCount:0,
+    wordIdx:0, inkIdx:0, timeLeft:0, timeLimit:1,
+    feedbackTimer:0, feedbackGood:false,
+    bestScore:0, totalCorrect:0,
+    manual:false, _runSeedOffset:0
+  };
+  try{ S.bestScore = parseInt(localStorage.getItem('sr_best')||'0',10) || 0; }catch(e){}
+
+  const el = {
+    hudBar: document.getElementById('hudBar'),
+    hudWave: document.getElementById('hudWave'),
+    hudLives: document.getElementById('hudLives'),
+    menuBtn: document.getElementById('menuBtn'),
+    screenMenu: document.getElementById('screenMenu'),
+    screenPaused: document.getElementById('screenPaused'),
+    screenWin: document.getElementById('screenWin'),
+    btnStart: document.getElementById('btnStart'),
+    btnResume: document.getElementById('btnResume'),
+    btnRetry: document.getElementById('btnRetry'),
+    winTitle: document.getElementById('winTitle'),
+    finalStats: document.getElementById('finalStats'),
+    playArea: document.getElementById('playArea'),
+    waveBadge: document.getElementById('waveBadge'),
+    progLbl: document.getElementById('progLbl'),
+    timeBar: document.getElementById('timeBar'),
+    wordDisplay: document.getElementById('wordDisplay'),
+    feedbackLbl: document.getElementById('feedbackLbl'),
+    pads: Array.from(document.querySelectorAll('.pad'))
+  };
+
+  function generateTrial(){
+    const wordIdx = Math.floor(rng()*4);
+    let inkIdx = wordIdx;
+    if (rng() < incongruentChanceForWave(S.wave)){
+      let pick;
+      do { pick = Math.floor(rng()*4); } while (pick === wordIdx);
+      inkIdx = pick;
+    }
+    S.wordIdx = wordIdx;
+    S.inkIdx = inkIdx;
+    S.timeLimit = timeLimitForWave(S.wave);
+    S.timeLeft = S.timeLimit;
+    S.subPhase = 'trial';
+  }
+
+  function newWaveRound(){
+    S.trialIndex = 0;
+    S.correctCount = 0;
+    S.trialsTotal = trialsForWave(S.wave);
+    generateTrial();
+  }
+
+  function start(){
+    rng = mulberry32(SEED + S._runSeedOffset);
+    S._runSeedOffset += 1;
+    S.phase = 'playing';
+    S.wave = 1;
+    S.lives = LIVES_START;
+    S.totalCorrect = 0;
+    newWaveRound();
+    renderAll();
+  }
+
+  function resolveTrial(correct){
+    S.subPhase = 'feedback';
+    S.feedbackGood = correct;
+    S.feedbackTimer = FEEDBACK_DUR;
+    S.trialIndex += 1;
+    if (correct){ S.correctCount += 1; S.totalCorrect += 1; }
+  }
+
+  function pressColor(idx){
+    if (S.phase !== 'playing' || S.subPhase !== 'trial') return;
+    resolveTrial(idx === S.inkIdx);
+    renderAll();
+  }
+
+  function finishWin(won){
+    try{
+      if (S.totalCorrect > S.bestScore){
+        S.bestScore = S.totalCorrect;
+        localStorage.setItem('sr_best', String(S.bestScore));
+      }
+    }catch(e){}
+    S.phase = 'win';
+    S.won = won;
+  }
+
+  function advanceAfterFeedback(){
+    if (S.trialIndex >= S.trialsTotal){
+      const ratio = S.trialsTotal ? (S.correctCount / S.trialsTotal) : 0;
+      if (ratio >= PASS_RATIO){
+        S.wave += 1;
+        if (S.wave > TOTAL_WAVES){ finishWin(true); return; }
+        newWaveRound();
+      } else {
+        S.lives -= 1;
+        if (S.lives <= 0){ finishWin(false); return; }
+        newWaveRound();
+      }
+    } else {
+      generateTrial();
+    }
+  }
+
+  function updateGame(dt){
+    if (S.phase !== 'playing') return;
+    if (S.subPhase === 'trial'){
+      S.timeLeft -= dt;
+      if (S.timeLeft <= 0){
+        S.timeLeft = 0;
+        resolveTrial(false);
+      }
+    } else if (S.subPhase === 'feedback'){
+      S.feedbackTimer -= dt;
+      if (S.feedbackTimer <= 0){
+        advanceAfterFeedback();
+      }
+    }
+  }
+
+  function renderAll(){
+    el.screenMenu.classList.toggle('show', S.phase==='menu');
+    el.screenPaused.classList.toggle('show', S.phase==='paused');
+    el.screenWin.classList.toggle('show', S.phase==='win');
+    el.playArea.classList.toggle('show', S.phase==='playing' || S.phase==='paused');
+    el.hudBar.style.display = (S.phase==='playing'||S.phase==='paused') ? 'flex' : 'none';
+
+    if (S.phase === 'win'){
+      el.winTitle.textContent = S.won ? '🎉 挑戰完成！' : '反應中斷...';
+      el.finalStats.innerHTML = `累積答對 <b>${S.totalCorrect}</b> 題　最佳紀錄 <b>${S.bestScore}</b>`;
+    }
+
+    if (S.phase !== 'playing' && S.phase !== 'paused') return;
+
+    el.hudWave.textContent = String(S.wave);
+    el.hudLives.textContent = '❤'.repeat(Math.max(0,S.lives)) + '🖤'.repeat(Math.max(0, LIVES_START - Math.max(0,S.lives)));
+    el.waveBadge.textContent = 'WAVE ' + S.wave;
+    el.progLbl.textContent = `第 ${Math.min(S.trialIndex+1, S.trialsTotal)}/${S.trialsTotal} 題`;
+
+    const pct = S.timeLimit > 0 ? Math.max(0, Math.min(1, S.timeLeft / S.timeLimit)) : 0;
+    el.timeBar.style.width = (pct*100) + '%';
+
+    el.wordDisplay.textContent = NAMES[S.wordIdx];
+    el.wordDisplay.style.color = HEX[S.inkIdx];
+
+    if (S.subPhase === 'feedback'){
+      el.feedbackLbl.textContent = S.feedbackGood ? '✓ 正確！' : '✗ 錯誤';
+      el.feedbackLbl.className = S.feedbackGood ? 'good' : 'bad';
+    } else {
+      el.feedbackLbl.textContent = '';
+      el.feedbackLbl.className = '';
+    }
+
+    el.pads.forEach((pad,i)=>{
+      pad.classList.toggle('disabled', S.subPhase !== 'trial');
+    });
+  }
+
+  function setManual(v){ S.manual = !!v; }
+  function advance(seconds){
+    const steps = Math.ceil(seconds/0.05);
+    for (let i=0;i<steps;i++){ updateGame(0.05); }
+    renderAll();
+  }
+  function forceEnd(result){
+    S.phase = 'win';
+    S.won = (result === 'win');
+    renderAll();
+  }
+  function isGameOver(){ return S.phase === 'win'; }
+
+  el.btnStart.addEventListener('click', ()=>{ start(); });
+  el.btnRetry.addEventListener('click', ()=>{ start(); });
+  el.menuBtn.addEventListener('click', ()=>{
+    if (S.phase === 'playing'){ S.phase = 'paused'; renderAll(); }
+  });
+  el.btnResume.addEventListener('click', ()=>{
+    if (S.phase === 'paused'){ S.phase = 'playing'; renderAll(); }
+  });
+  el.pads.forEach((pad,i)=>{
+    pad.addEventListener('click', ()=>{ pressColor(i); });
+  });
+
+  let lastT = performance.now();
+  function loop(t){
+    const dt = Math.min(0.1, (t-lastT)/1000);
+    lastT = t;
+    if (S.phase === 'playing' && !S.manual){
+      updateGame(dt);
+      renderAll();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  renderAll();
+
+  window.__SR = { state:S, start, pressColor, setManual, advance, forceEnd, isGameOver };
+})();
+</script>
+</body>
+</html>
