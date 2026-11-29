@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__BZ_AC && window.__BZ_AC.state==='suspended'){ window.__BZ_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>蜂窩迷宮大戰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#07020A; --ink:#FFEFFA; --muted:#8C6B8F; --gold:#FFD23D; --red:#FF3D5C; --green:#3DFFB8; --wall:#FF2DE0; --wallGlow:rgba(255,45,224,.55); --cyan:#3DE0FF; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #180A22 0%, #07020A 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  @keyframes wallPulse{ 0%,100%{ opacity:.85; } 50%{ opacity:1; } }
+  @keyframes ottoBounce{ 0%,100%{ transform:translateY(0) scale(1); } 50%{ transform:translateY(-6px) scale(1.08); } }
+  @keyframes dangerFlash{ 0%{ background:rgba(255,61,92,.35); } 100%{ background:rgba(255,61,92,0); } }
+  @keyframes clearFlash{ 0%{ background:rgba(61,255,184,.3); } 100%{ background:rgba(61,255,184,0); } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(7,2,10,.86); border:1px solid rgba(255,45,224,.35); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(7,2,10,.86); border:1px solid rgba(255,45,224,.35); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:50px; bottom:0; display:none; flex-direction:column; align-items:center; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .field{ position:relative; width:280px; height:220px; border-radius:4px; overflow:hidden;
+    background:#050108; box-shadow:0 0 24px rgba(255,45,224,.1); }
+  .flashOverlay{ position:absolute; inset:0; pointer-events:none; z-index:6; }
+  .wallCell{ position:absolute; width:20px; height:20px; background:linear-gradient(135deg,var(--wall),#9B1FB8);
+    box-shadow:0 0 6px var(--wallGlow), inset 0 0 3px rgba(255,255,255,.4); animation:wallPulse 1.4s ease-in-out infinite; }
+  .exitCell{ position:absolute; width:20px; height:20px; background:rgba(61,255,184,.25); box-shadow:0 0 8px rgba(61,255,184,.5); }
+  .exitCell.locked{ background:rgba(140,107,143,.15); box-shadow:none; }
+  .robotEl{ position:absolute; width:18px; height:18px; font-size:15px; line-height:18px; text-align:center; }
+  .playerEl{ position:absolute; width:18px; height:18px; font-size:15px; line-height:18px; text-align:center; z-index:3; }
+  .ottoEl{ position:absolute; width:20px; height:20px; font-size:17px; line-height:20px; text-align:center; z-index:4;
+    animation:ottoBounce .35s ease-in-out infinite; filter:drop-shadow(0 0 6px rgba(255,210,61,.8)); }
+  .bulletEl{ position:absolute; border-radius:2px; }
+  .bulletEl.player{ background:var(--cyan); box-shadow:0 0 5px rgba(61,224,255,.9); }
+  .bulletEl.enemy{ background:var(--red); box-shadow:0 0 5px rgba(255,61,92,.9); }
+
+  .lingerBar{ width:280px; height:6px; border-radius:3px; background:rgba(255,45,224,.12); overflow:hidden; border:1px solid rgba(255,45,224,.2); }
+  .lingerFill{ height:100%; background:linear-gradient(90deg,var(--green),var(--gold),var(--red)); width:0%; transition:width .2s; }
+
+  .ctrlGrid{ display:grid; grid-template-columns:repeat(3,56px); grid-template-rows:repeat(3,40px); gap:4px; margin-top:4px; justify-content:center; }
+  .cBtn{ font-family:'Noto Sans TC',sans-serif; font-size:13px; font-weight:600; color:#07020A;
+    background:linear-gradient(135deg,var(--wall),#ff9bf0); border:none; border-radius:9px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(255,45,224,.25); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.empty{ background:transparent; box-shadow:none; pointer-events:none; }
+  .fireRow{ display:flex; justify-content:center; margin-top:2px; }
+  .fireBtn{ font-family:'Noto Sans TC',sans-serif; font-size:13px; font-weight:700; color:#07020A;
+    background:linear-gradient(135deg,var(--cyan),#9df1ff); border:none; padding:11px 40px; border-radius:999px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(61,224,255,.3); }
+  .fireBtn:active{ transform:scale(.94); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:160px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--green); text-shadow:0 0 10px rgba(61,255,184,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,61,92,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(3,1,6,.95); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:14px; margin:0; color:var(--wall); text-shadow:0 0 10px rgba(255,45,224,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--wall); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#07020A;
+    background:linear-gradient(135deg,var(--wall),#ff9bf0); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,45,224,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">分<b id="scoreTxt">0</b></div>
+    <div class="pill">🤖<b id="robotTxt">4</b></div>
+    <div class="pill">房<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="field" id="field">
+      <div class="flashOverlay" id="flashOverlay"></div>
+    </div>
+    <div class="lingerBar"><div class="lingerFill" id="lingerFill"></div></div>
+    <div class="ctrlGrid">
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnUp">▲</button>
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnLeft">◀</button>
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnRight">▶</button>
+      <div class="cBtn empty"></div>
+      <button class="cBtn" id="btnDown">▼</button>
+      <div class="cBtn empty"></div>
+    </div>
+    <div class="fireRow"><button class="fireBtn" id="btnFire">⚡ 開火</button></div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🐝⚡ 蜂窩迷宮大戰</h1>
+    <p class="sub">在通電牆壁構成的蜂窩迷宮房間中與機器人對戰！四向射擊消滅所有機器人即可開啟房門。小心——碰到通電牆壁即死！若在房內逗留過久，會出現無敵的彈跳笑臉怪物加速追來，必須盡速突破！本作為壓軸之戰，強度會持續遞增。</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">⚡ 開始突圍</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__BZ_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxShoot(){ playTone(920,0.04,'square',0.05,500); }
+function sfxRobotDie(){ playTone(300,0.12,'square',0.09,90); }
+function sfxWallDeath(){ playTone(150,0.3,'sawtooth',0.14,40); }
+function sfxOttoSpawn(){ playTone(600,0.3,'sawtooth',0.1,150); }
+function sfxRoomClear(){ playTone(440,0.1,'triangle',0.1); setTimeout(function(){playTone(660,0.12,'triangle',0.1);},90); setTimeout(function(){playTone(880,0.14,'triangle',0.1);},180); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(260,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('bz_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('bz_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var COLS=14, ROWS=11, CELL=20;
+var LIVES_START=3, TOTAL_WAVES=3;
+var SPAWN_COL=0, SPAWN_ROW=5, EXIT_COL=13, EXIT_ROW=5;
+var BULLET_SPEED=320, ROBOT_BULLET_SPEED=180;
+var SEED=20260517;
+
+function key(c,r){ return c+'_'+r; }
+function inBounds(c,r){ return c>=0 && c<COLS && r>=0 && r<ROWS; }
+function cellCenterX(c){ return c*CELL+CELL/2; }
+function cellCenterY(r){ return r*CELL+CELL/2; }
+
+function lingerLimitForWave(w){ return [12,10,8][w-1] || 8; }
+function robotCountForWave(w){ return 2+w; }
+function robotIntervalForWave(w){ return Math.max(0.5, 1.1-(w-1)*0.2); }
+
+function buildWalls(wave){
+  var g={};
+  for(var c=0;c<COLS;c++){
+    for(var r=0;r<ROWS;r++){
+      var border = (c===0||c===COLS-1||r===0||r===ROWS-1);
+      if(border){
+        var isSpawnGap = (c===SPAWN_COL && r===SPAWN_ROW);
+        var isExitGap = (c===EXIT_COL && r===EXIT_ROW);
+        if(!isSpawnGap && !isExitGap){ g[key(c,r)]=true; }
+      }
+    }
+  }
+  // interior vertical wall columns, always leaving row=5 (SPAWN_ROW/EXIT_ROW) open as the guaranteed corridor
+  var cols = wave===1 ? [7] : wave===2 ? [4,9] : [3,7,10];
+  cols.forEach(function(wc){
+    for(var r=1;r<ROWS-1;r++){
+      if(r===SPAWN_ROW) continue;
+      g[key(wc,r)]=true;
+    }
+  });
+  // extra decorative stub walls for wave 3 (capstone visual density), kept off the row5 corridor
+  if(wave===3){
+    g[key(11,2)]=true; g[key(12,2)]=true; g[key(11,8)]=true; g[key(12,8)]=true;
+  }
+  return g;
+}
+
+function isWall(c,r){ return !!S.grid[key(c,r)]; }
+
+function buildRobots(rng, wave){
+  var n = robotCountForWave(wave);
+  var list=[];
+  var tries=0;
+  while(list.length<n && tries<500){
+    tries++;
+    var c = 1+Math.floor(rng()*(COLS-2));
+    var r = 1+Math.floor(rng()*(ROWS-2));
+    if(isWallDuringBuild(c,r)) continue;
+    if(c===SPAWN_COL+1 && r===SPAWN_ROW) continue;
+    var dup=list.some(function(m){return m.col===c && m.row===r;});
+    if(dup) continue;
+    list.push({ col:c, row:r, moveAcc:rng()*robotIntervalForWave(wave), fireAcc:rng()*1.5 });
+  }
+  return list;
+}
+var __buildWallsCache=null;
+function isWallDuringBuild(c,r){ return !!__buildWallsCache[key(c,r)]; }
+
+function S0(){
+  return {
+    phase:'menu',
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    score:0,
+    wave:1,
+    grid:{},
+    robots:[],
+    playerBullets:[],
+    enemyBullets:[],
+    playerCol:SPAWN_COL, playerRow:SPAWN_ROW, facing:'right',
+    shootCooldown:0,
+    roomTimer:0,
+    ottoActive:false,
+    otto:null,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetRoom(){
+  S.grid = buildWalls(S.wave);
+  __buildWallsCache = S.grid;
+  S.robots = buildRobots(S.rng, S.wave);
+  S.playerBullets=[];
+  S.enemyBullets=[];
+  S.playerCol=SPAWN_COL; S.playerRow=SPAWN_ROW; S.facing='right';
+  S.shootCooldown=0;
+  S.roomTimer=0;
+  S.ottoActive=false;
+  S.otto=null;
+}
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+  resetRoom();
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('scoreTxt').textContent=String(S.score);
+  $('robotTxt').textContent=String(S.robots.length);
+  $('waveTxt').textContent=String(S.wave);
+  var pct = Math.min(100, (S.roomTimer/lingerLimitForWave(S.wave))*100);
+  $('lingerFill').style.width=pct+'%';
+}
+
+function renderField(){
+  var html = '<div class="flashOverlay" id="flashOverlay"></div>';
+  for(var k in S.grid){
+    var parts=k.split('_');
+    var c=parseInt(parts[0],10), r=parseInt(parts[1],10);
+    html += '<div class="wallCell" style="left:'+(c*CELL)+'px;top:'+(r*CELL)+'px"></div>';
+  }
+  var cleared = S.robots.length===0;
+  html += '<div class="exitCell'+(cleared?'':' locked')+'" style="left:'+(EXIT_COL*CELL)+'px;top:'+(EXIT_ROW*CELL)+'px"></div>';
+  S.robots.forEach(function(m){
+    html += '<div class="robotEl" style="left:'+(m.col*CELL+1)+'px;top:'+(m.row*CELL+1)+'px">🤖</div>';
+  });
+  S.playerBullets.forEach(function(b){
+    var w = (b.dir==='left'||b.dir==='right') ? 8 : 3;
+    var h = (b.dir==='left'||b.dir==='right') ? 3 : 8;
+    html += '<div class="bulletEl player" style="left:'+(b.x-w/2)+'px;top:'+(b.y-h/2)+'px;width:'+w+'px;height:'+h+'px"></div>';
+  });
+  S.enemyBullets.forEach(function(b){
+    var w2 = (b.dir==='left'||b.dir==='right') ? 8 : 3;
+    var h2 = (b.dir==='left'||b.dir==='right') ? 3 : 8;
+    html += '<div class="bulletEl enemy" style="left:'+(b.x-w2/2)+'px;top:'+(b.y-h2/2)+'px;width:'+w2+'px;height:'+h2+'px"></div>';
+  });
+  if(S.ottoActive && S.otto){
+    html += '<div class="ottoEl" style="left:'+(S.otto.x-10)+'px;top:'+(S.otto.y-10)+'px">😈</div>';
+  }
+  var faceIcon = {up:'🔺',down:'🔻',left:'◀',right:'▶'}[S.facing] || '▶';
+  html += '<div class="playerEl" style="left:'+(S.playerCol*CELL+1)+'px;top:'+(S.playerRow*CELL+1)+'px">'+faceIcon+'</div>';
+  $('field').innerHTML=html;
+}
+
+function renderAll(){ renderHUD(); renderField(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function screenFlash(kind){
+  var el=$('flashOverlay');
+  if(!el) return;
+  el.style.animation='none';
+  void el.offsetWidth;
+  el.style.animation=(kind==='danger'?'dangerFlash .4s ease-out':'clearFlash .5s ease-out');
+}
+
+function move(dc,dr,dirName){
+  if(S.phase!=='playing') return;
+  S.facing=dirName;
+  var nc=S.playerCol+dc, nr=S.playerRow+dr;
+  if(!inBounds(nc,nr)) { renderAll(); return; }
+  if(isWall(nc,nr)){
+    S.playerCol=nc; S.playerRow=nr;
+    loseLife('觸電身亡！');
+    renderAll();
+    return;
+  }
+  S.playerCol=nc; S.playerRow=nr;
+  if(nc===EXIT_COL && nr===EXIT_ROW && S.robots.length===0){
+    advanceWave();
+    return;
+  }
+  renderAll();
+}
+function moveUp(){ move(0,-1,'up'); }
+function moveDown(){ move(0,1,'down'); }
+function moveLeft(){ move(-1,0,'left'); }
+function moveRight(){ move(1,0,'right'); }
+
+function shoot(){
+  if(S.phase!=='playing') return;
+  if(S.shootCooldown>0) return;
+  S.shootCooldown=0.22;
+  var dirVec = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[S.facing];
+  S.playerBullets.push({
+    x:cellCenterX(S.playerCol), y:cellCenterY(S.playerRow),
+    vx:dirVec[0]*BULLET_SPEED, vy:dirVec[1]*BULLET_SPEED, dir:S.facing
+  });
+  sfxShoot();
+}
+
+function loseLife(reason){
+  S.lives -= 1;
+  flash('💥 '+reason, 'bad');
+  screenFlash('danger');
+  sfxWallDeath();
+  if(S.lives<=0){
+    endGame('lose','在蜂窩迷宮中殞落！');
+  } else {
+    S.playerCol=SPAWN_COL; S.playerRow=SPAWN_ROW; S.facing='right';
+    S.roomTimer = Math.max(0, S.roomTimer - lingerLimitForWave(S.wave)*0.4);
+  }
+}
+
+function advanceWave(){
+  sfxRoomClear();
+  screenFlash('clear');
+  if(S.wave>=TOTAL_WAVES){
+    S.score += 200;
+    endGame('win','清空三間蜂窩迷宮房間，成功突圍！');
+  } else {
+    S.score += 50;
+    S.wave += 1;
+    flash('進入第 '+S.wave+' 間房間！', 'good');
+    resetRoom();
+  }
+}
+
+function robotLineOfSight(m){
+  if(m.col===S.playerCol){
+    var r0=Math.min(m.row,S.playerRow), r1=Math.max(m.row,S.playerRow);
+    for(var r=r0+1;r<r1;r++){ if(isWall(m.col,r)) return null; }
+    return m.row<S.playerRow?'down':'up';
+  }
+  if(m.row===S.playerRow){
+    var c0=Math.min(m.col,S.playerCol), c1=Math.max(m.col,S.playerCol);
+    for(var c=c0+1;c<c1;c++){ if(isWall(c,m.row)) return null; }
+    return m.col<S.playerCol?'right':'left';
+  }
+  return null;
+}
+
+function updateRobots(dt){
+  S.robots.forEach(function(m){
+    m.fireAcc += dt;
+    var los = robotLineOfSight(m);
+    if(los && m.fireAcc>1.2){
+      m.fireAcc=0;
+      var dv={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[los];
+      S.enemyBullets.push({ x:cellCenterX(m.col), y:cellCenterY(m.row), vx:dv[0]*ROBOT_BULLET_SPEED, vy:dv[1]*ROBOT_BULLET_SPEED, dir:los });
+    }
+
+    m.moveAcc += dt;
+    var interval = robotIntervalForWave(S.wave);
+    if(m.moveAcc<interval) return;
+    m.moveAcc=0;
+    var dc = S.playerCol>m.col?1:(S.playerCol<m.col?-1:0);
+    var dr = S.playerRow>m.row?1:(S.playerRow<m.row?-1:0);
+    var opts=[];
+    if(dc!==0) opts.push([dc,0]);
+    if(dr!==0) opts.push([0,dr]);
+    opts.push([1,0],[-1,0],[0,1],[0,-1]);
+    for(var i=0;i<opts.length;i++){
+      var nc=m.col+opts[i][0], nr=m.row+opts[i][1];
+      if(inBounds(nc,nr) && !isWall(nc,nr) && !(nc===S.playerCol && nr===S.playerRow)){
+        m.col=nc; m.row=nr;
+        break;
+      }
+    }
+  });
+
+  // collision: robot touches player
+  for(var i=0;i<S.robots.length;i++){
+    if(S.robots[i].col===S.playerCol && S.robots[i].row===S.playerRow){
+      loseLife('被機器人抓到了！');
+      return;
+    }
+  }
+}
+
+function updateBullets(dt){
+  for(var i=S.playerBullets.length-1;i>=0;i--){
+    var b=S.playerBullets[i];
+    b.x += b.vx*dt; b.y += b.vy*dt;
+    var bc=Math.floor(b.x/CELL), br=Math.floor(b.y/CELL);
+    if(!inBounds(bc,br) || isWall(bc,br)){ S.playerBullets.splice(i,1); continue; }
+    var hit=false;
+    for(var j=0;j<S.robots.length;j++){
+      var m=S.robots[j];
+      if(Math.abs(b.x-cellCenterX(m.col))<10 && Math.abs(b.y-cellCenterY(m.row))<10){
+        S.robots.splice(j,1);
+        S.score += 25;
+        sfxRobotDie();
+        S.playerBullets.splice(i,1);
+        hit=true;
+        break;
+      }
+    }
+    if(hit) continue;
+  }
+
+  for(var k=S.enemyBullets.length-1;k>=0;k--){
+    var eb=S.enemyBullets[k];
+    eb.x += eb.vx*dt; eb.y += eb.vy*dt;
+    var ec=Math.floor(eb.x/CELL), er=Math.floor(eb.y/CELL);
+    if(!inBounds(ec,er) || isWall(ec,er)){ S.enemyBullets.splice(k,1); continue; }
+    if(Math.abs(eb.x-cellCenterX(S.playerCol))<9 && Math.abs(eb.y-cellCenterY(S.playerRow))<9){
+      S.enemyBullets.splice(k,1);
+      loseLife('被機器人擊中！');
+      if(S.phase!=='playing') return;
+    }
+  }
+}
+
+function updateOtto(dt){
+  S.roomTimer += dt;
+  var limit = lingerLimitForWave(S.wave);
+  if(!S.ottoActive && S.roomTimer>=limit){
+    S.ottoActive=true;
+    S.otto = { x:cellCenterX(SPAWN_COL), y:cellCenterY(SPAWN_ROW), speed:40, bornAt:S.roomTimer };
+    flash('😈 笑臉怪物出現了！快逃！', 'bad');
+    sfxOttoSpawn();
+  }
+  if(S.ottoActive && S.otto){
+    S.otto.speed += dt*18; // accelerates over time, guarantees eventual catch
+    var px=cellCenterX(S.playerCol), py=cellCenterY(S.playerRow);
+    var dx=px-S.otto.x, dy=py-S.otto.y;
+    var dist=Math.hypot(dx,dy) || 1;
+    S.otto.x += (dx/dist)*S.otto.speed*dt;
+    S.otto.y += (dy/dist)*S.otto.speed*dt;
+    if(dist<12){
+      loseLife('被無敵笑臉怪物追上了！');
+      S.ottoActive=false;
+      S.otto=null;
+    }
+  }
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  if(S.shootCooldown>0) S.shootCooldown -= dt;
+
+  updateRobots(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  updateBullets(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  updateOtto(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🎉 成功突圍！', lose:'💥 任務失敗'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.lives>=2?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 房　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnUp').addEventListener('click', moveUp);
+$('btnDown').addEventListener('click', moveDown);
+$('btnLeft').addEventListener('click', moveLeft);
+$('btnRight').addEventListener('click', moveRight);
+$('btnFire').addEventListener('click', shoot);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key==='ArrowLeft') moveLeft();
+  else if(e.key==='ArrowRight') moveRight();
+  else if(e.key==='ArrowUp') moveUp();
+  else if(e.key==='ArrowDown') moveDown();
+  else if(e.key===' ') shoot();
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__BZ = {
+  state:S,
+  start:function(){ startGame(); },
+  moveUp:function(){ moveUp(); },
+  moveDown:function(){ moveDown(); },
+  moveLeft:function(){ moveLeft(); },
+  moveRight:function(){ moveRight(); },
+  shoot:function(){ shoot(); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
