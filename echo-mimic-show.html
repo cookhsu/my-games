@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>回聲模仿秀</title>
+<style>
+  :root{
+    --bg1:#0b0a1a; --bg2:#1a1030; --accent:#ff5ca8; --accent2:#5ce1ff;
+    --real:#ffe14a; --decoy:#8a7bd8; --good:#4affa0; --bad:#ff5c5c;
+    --fg:#f4f0ff; --muted:#a79bd6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg1);overflow:hidden;font-family:'Segoe UI',"PingFang TC","Microsoft JhengHei",sans-serif;}
+  #app{
+    position:fixed;inset:0;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255,92,168,0.18), transparent 55%),
+      radial-gradient(circle at 80% 85%, rgba(92,225,255,0.14), transparent 55%),
+      linear-gradient(160deg, var(--bg1), var(--bg2));
+    color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    user-select:none;
+  }
+  .hud{
+    position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:center; padding:14px 16px; font-size:14px; color:var(--muted); z-index:5;
+  }
+  .hud b{color:var(--fg); font-weight:700;}
+  .hud .lives{color:var(--bad); letter-spacing:2px;}
+  #menuBtn{
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--fg);
+    border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer;
+  }
+  .screen{
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; width:100%; max-width:420px; z-index:4;
+  }
+  .screen.show{display:flex;}
+  .title{
+    font-size:30px; font-weight:800; letter-spacing:2px; margin:0 0 6px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:14px; margin-bottom:22px; line-height:1.6;}
+  .btn{
+    background:linear-gradient(135deg,var(--accent),#c23e82); color:#fff; border:none;
+    padding:14px 36px; border-radius:30px; font-size:17px; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 24px rgba(255,92,168,0.35); margin-top:8px;
+  }
+  .btn.alt{ background:linear-gradient(135deg,var(--accent2),#2a8fb0); box-shadow:0 8px 24px rgba(92,225,255,0.3);}
+  #playArea{display:none; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%;}
+  #playArea.show{display:flex;}
+
+  #stageLbl{
+    margin-top:68px; font-size:13px; letter-spacing:3px; color:var(--muted); text-transform:uppercase;
+  }
+  #seqDisplay{
+    width:84vw; max-width:340px; height:110px; margin:14px 0 10px;
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  .echoRing{
+    position:absolute; width:150px; height:150px; border-radius:50%;
+    border:2px solid rgba(255,255,255,0.06); opacity:0;
+  }
+  .flashOrb{
+    width:96px; height:96px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:46px; transition:transform .08s ease, opacity .12s ease;
+    opacity:0; transform:scale(0.6);
+  }
+  .flashOrb.real{ box-shadow:0 0 50px 14px var(--glow,rgba(255,225,74,0.7)); }
+  .flashOrb.decoy{ box-shadow:0 0 22px 4px rgba(138,123,216,0.35); filter:saturate(0.5) brightness(0.75); }
+  .flashOrb.on{ opacity:1; transform:scale(1); }
+
+  #progressRow{ display:flex; gap:8px; margin:6px 0 18px; min-height:18px; }
+  .pdot{ width:12px; height:12px; border-radius:50%; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); }
+  .pdot.filled{ background:var(--good); border-color:var(--good); box-shadow:0 0 8px var(--good); }
+  .pdot.wrongflash{ background:var(--bad); border-color:var(--bad); box-shadow:0 0 8px var(--bad); }
+
+  #pads{
+    display:grid; grid-template-columns:1fr 1fr; gap:16px; width:84vw; max-width:320px; margin-top:4px;
+  }
+  .pad{
+    aspect-ratio:1/1; border-radius:22px; display:flex; align-items:center; justify-content:center;
+    font-size:44px; border:2px solid rgba(255,255,255,0.1); cursor:pointer;
+    transition:transform .08s ease, filter .08s ease; background:rgba(255,255,255,0.04);
+  }
+  .pad:active{ transform:scale(0.92); }
+  .pad.lit{ filter:brightness(1.6); transform:scale(1.05); }
+  .pad.p0{ background:radial-gradient(circle at 35% 30%, #ff9a6b, #ff5c3d20); border-color:#ff5c3d55; }
+  .pad.p1{ background:radial-gradient(circle at 35% 30%, #6bd4ff, #2196f320); border-color:#2196f355; }
+  .pad.p2{ background:radial-gradient(circle at 35% 30%, #7dffb0, #27ae6020); border-color:#27ae6055; }
+  .pad.p3{ background:radial-gradient(circle at 35% 30%, #ffe16b, #f5b22020); border-color:#f5b22055; }
+  .pad.disabled{ opacity:0.4; pointer-events:none; }
+
+  #resultBanner{
+    position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) scale(0.7);
+    font-size:26px; font-weight:800; opacity:0; pointer-events:none; transition:opacity .15s, transform .15s;
+    text-shadow:0 0 20px currentColor;
+  }
+  #resultBanner.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #resultBanner.good{ color:var(--good); }
+  #resultBanner.bad{ color:var(--bad); }
+
+  .waveBadge{
+    position:fixed; top:40px; left:50%; transform:translateX(-50%); font-size:12px;
+    color:var(--muted); letter-spacing:2px; z-index:5;
+  }
+  #finalStats{ font-size:16px; margin:10px 0 20px; color:var(--fg); line-height:1.8; }
+  #finalStats b{ color:var(--accent2); }
+  .rowBtns{ display:flex; gap:12px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hud" id="hudBar" style="display:none;">
+    <div>第 <b id="hudWave">1</b>/3 輪　回合 <b id="hudRound">0</b>/<b id="hudRoundTarget">2</b></div>
+    <div class="lives" id="hudLives">❤❤❤</div>
+    <button id="menuBtn">暫停</button>
+  </div>
+
+  <div class="screen show" id="screenMenu">
+    <div class="title">回聲模仿秀</div>
+    <div class="sub">仔細看！亮眼實心的是「真實訊號」，暗淡透明的是「回聲假訊號」。<br>
+      記住真實訊號的順序，再依序點選對應圖示重現它們——千萬別被回聲騙了！</div>
+    <button class="btn" id="btnStart">開始遊戲</button>
+  </div>
+
+  <div class="screen" id="screenPaused">
+    <div class="title" style="font-size:24px;">已暫停</div>
+    <button class="btn" id="btnResume">繼續遊戲</button>
+  </div>
+
+  <div class="screen" id="screenWin">
+    <div class="title" id="winTitle" style="font-size:24px;">挑戰完成！</div>
+    <div id="finalStats"></div>
+    <div class="rowBtns">
+      <button class="btn" id="btnRetry">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="playArea">
+    <div class="waveBadge" id="waveBadge">WAVE 1</div>
+    <div id="stageLbl">仔細看...</div>
+    <div id="seqDisplay">
+      <div class="echoRing" id="echoRing"></div>
+      <div class="flashOrb" id="flashOrb">🔥</div>
+      <div id="resultBanner"></div>
+    </div>
+    <div id="progressRow"></div>
+    <div id="pads">
+      <div class="pad p0" data-i="0">🔥</div>
+      <div class="pad p1" data-i="1">💧</div>
+      <div class="pad p2" data-i="2">🌿</div>
+      <div class="pad p3" data-i="3">⚡</div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+  'use strict';
+  const ICONS = ['🔥','💧','🌿','⚡'];
+  const GLOWS = ['rgba(255,138,74,0.8)','rgba(92,196,255,0.8)','rgba(106,255,160,0.8)','rgba(255,225,74,0.8)'];
+  const SEED = 20260517;
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  let rng = mulberry32(SEED);
+
+  const TOTAL_WAVES = 3;
+  const LIVES_START = 3;
+  const RESULT_DUR = 0.9;
+  const WRONG_FLASH_DUR = 0.45;
+
+  function itemsForWave(w){ return [6,8,10][w-1]; }
+  function decoyChanceForWave(w){ return [0.32,0.4,0.46][w-1]; }
+  function itemDurationForWave(w){ return [0.72,0.58,0.48][w-1]; }
+  function roundsToPassWave(w){ return [2,3,3][w-1]; }
+
+  const S = {
+    phase:'menu',        // menu | playing | paused | win
+    subPhase:'showing',  // showing | input | result
+    wave:1, lives:LIVES_START,
+    roundsWon:0,
+    sequence:[], realSequence:[],
+    showIndex:0, showTimer:0,
+    inputIndex:0, inputTimer:0, inputLimit:0,
+    resultTimer:0, resultOutcome:'',
+    wrongFlashIdx:-1, wrongFlashTimer:0,
+    bestScore:0, totalCorrectRounds:0,
+    manual:false
+  };
+
+  try{ S.bestScore = parseInt(localStorage.getItem('em_best')||'0',10) || 0; }catch(e){}
+
+  const el = {
+    app: document.getElementById('app'),
+    hudBar: document.getElementById('hudBar'),
+    hudWave: document.getElementById('hudWave'),
+    hudRound: document.getElementById('hudRound'),
+    hudRoundTarget: document.getElementById('hudRoundTarget'),
+    hudLives: document.getElementById('hudLives'),
+    menuBtn: document.getElementById('menuBtn'),
+    screenMenu: document.getElementById('screenMenu'),
+    screenPaused: document.getElementById('screenPaused'),
+    screenWin: document.getElementById('screenWin'),
+    btnStart: document.getElementById('btnStart'),
+    btnResume: document.getElementById('btnResume'),
+    btnRetry: document.getElementById('btnRetry'),
+    winTitle: document.getElementById('winTitle'),
+    finalStats: document.getElementById('finalStats'),
+    playArea: document.getElementById('playArea'),
+    waveBadge: document.getElementById('waveBadge'),
+    stageLbl: document.getElementById('stageLbl'),
+    flashOrb: document.getElementById('flashOrb'),
+    echoRing: document.getElementById('echoRing'),
+    progressRow: document.getElementById('progressRow'),
+    pads: Array.from(document.querySelectorAll('.pad')),
+    resultBanner: document.getElementById('resultBanner')
+  };
+
+  function buildRound(wave){
+    const total = itemsForWave(wave);
+    const decoyChance = decoyChanceForWave(wave);
+    let seq, real;
+    let guard = 0;
+    do {
+      seq = [];
+      for (let i=0;i<total;i++){
+        const isDecoy = i>0 && rng() < decoyChance; // first item always real as an anchor
+        seq.push({ type: isDecoy ? 'decoy':'real', icon: Math.floor(rng()*4) });
+      }
+      real = seq.filter(it=>it.type==='real').map(it=>it.icon);
+      guard++;
+    } while (real.length < 2 && guard < 20);
+    return { seq, real };
+  }
+
+  function newRound(){
+    const r = buildRound(S.wave);
+    S.sequence = r.seq;
+    S.realSequence = r.real;
+    S.showIndex = 0;
+    S.showTimer = itemDurationForWave(S.wave);
+    S.inputIndex = 0;
+    S.inputTimer = 0;
+    S.inputLimit = itemDurationForWave(S.wave) * S.realSequence.length * 2.4 + 2.0;
+    S.subPhase = 'showing';
+    S.wrongFlashIdx = -1;
+    S.wrongFlashTimer = 0;
+  }
+
+  function resetHeat(){
+    // new round within the same wave after a failed attempt
+    newRound();
+  }
+
+  function start(){
+    rng = mulberry32(SEED + (S._runSeedOffset||0));
+    S._runSeedOffset = (S._runSeedOffset||0) + 1;
+    S.phase = 'playing';
+    S.wave = 1;
+    S.lives = LIVES_START;
+    S.roundsWon = 0;
+    S.totalCorrectRounds = 0;
+    S.manual = S.manual; // preserve manual flag across runs if set by tests
+    newRound();
+    renderAll();
+  }
+
+  function checkFail(){
+    S.lives -= 1;
+    if (S.lives <= 0){
+      S.subPhase = 'result';
+      S.resultOutcome = 'lose';
+      S.resultTimer = RESULT_DUR;
+    } else {
+      S.subPhase = 'result';
+      S.resultOutcome = 'fail';
+      S.resultTimer = RESULT_DUR;
+    }
+  }
+
+  function pressButton(idx){
+    if (S.phase !== 'playing' || S.subPhase !== 'input') return;
+    const expected = S.realSequence[S.inputIndex];
+    if (idx === expected){
+      S.inputIndex += 1;
+      if (S.inputIndex >= S.realSequence.length){
+        S.subPhase = 'result';
+        S.resultOutcome = 'success';
+        S.resultTimer = RESULT_DUR;
+      }
+    } else {
+      S.wrongFlashIdx = idx;
+      S.wrongFlashTimer = WRONG_FLASH_DUR;
+      checkFail();
+    }
+    renderAll();
+  }
+
+  function resolveResult(){
+    const outcome = S.resultOutcome;
+    if (outcome === 'lose'){
+      try{
+        if (S.totalCorrectRounds > S.bestScore){
+          S.bestScore = S.totalCorrectRounds;
+          localStorage.setItem('em_best', String(S.bestScore));
+        }
+      }catch(e){}
+      S.phase = 'win'; // win screen also used to show lose result (see S.won flag)
+      S.won = false;
+      return;
+    }
+    if (outcome === 'fail'){
+      resetHeat();
+      return;
+    }
+    if (outcome === 'success'){
+      S.roundsWon += 1;
+      S.totalCorrectRounds += 1;
+      if (S.roundsWon >= roundsToPassWave(S.wave)){
+        S.wave += 1;
+        S.roundsWon = 0;
+        if (S.wave > TOTAL_WAVES){
+          try{
+            if (S.totalCorrectRounds > S.bestScore){
+              S.bestScore = S.totalCorrectRounds;
+              localStorage.setItem('em_best', String(S.bestScore));
+            }
+          }catch(e){}
+          S.phase = 'win';
+          S.won = true;
+          return;
+        }
+      }
+      newRound();
+    }
+  }
+
+  function updateGame(dt){
+    if (S.phase !== 'playing') return;
+
+    if (S.wrongFlashTimer > 0){
+      S.wrongFlashTimer -= dt;
+      if (S.wrongFlashTimer <= 0) S.wrongFlashIdx = -1;
+    }
+
+    if (S.subPhase === 'showing'){
+      S.showTimer -= dt;
+      if (S.showTimer <= 0){
+        S.showIndex += 1;
+        if (S.showIndex >= S.sequence.length){
+          S.subPhase = 'input';
+          S.inputIndex = 0;
+          S.inputTimer = 0;
+        } else {
+          S.showTimer = itemDurationForWave(S.wave);
+        }
+      }
+    } else if (S.subPhase === 'input'){
+      S.inputTimer += dt;
+      if (S.inputTimer >= S.inputLimit){
+        checkFail();
+      }
+    } else if (S.subPhase === 'result'){
+      S.resultTimer -= dt;
+      if (S.resultTimer <= 0){
+        resolveResult();
+      }
+    }
+  }
+
+  function renderAll(){
+    // top-level screen switching
+    el.screenMenu.classList.toggle('show', S.phase==='menu');
+    el.screenPaused.classList.toggle('show', S.phase==='paused');
+    el.screenWin.classList.toggle('show', S.phase==='win');
+    el.playArea.classList.toggle('show', S.phase==='playing' || S.phase==='paused');
+    el.hudBar.style.display = (S.phase==='playing'||S.phase==='paused') ? 'flex' : 'none';
+
+    if (S.phase === 'win'){
+      if (S.won){
+        el.winTitle.textContent = '🎉 挑戰完成！';
+        el.finalStats.innerHTML = `成功重現 <b>${S.totalCorrectRounds}</b> 回合　最佳紀錄 <b>${S.bestScore}</b>`;
+      } else {
+        el.winTitle.textContent = '訊號中斷...';
+        el.finalStats.innerHTML = `本次成功重現 <b>${S.totalCorrectRounds}</b> 回合　最佳紀錄 <b>${S.bestScore}</b>`;
+      }
+    }
+
+    if (S.phase !== 'playing' && S.phase !== 'paused') return;
+
+    el.hudWave.textContent = String(S.wave);
+    el.hudRound.textContent = String(S.roundsWon);
+    el.hudRoundTarget.textContent = String(roundsToPassWave(S.wave));
+    el.hudLives.textContent = '❤'.repeat(Math.max(0,S.lives)) + '🖤'.repeat(Math.max(0, LIVES_START - Math.max(0,S.lives)));
+    el.waveBadge.textContent = 'WAVE ' + S.wave;
+
+    // stage label + orb
+    if (S.subPhase === 'showing'){
+      el.stageLbl.textContent = '仔細看...';
+      const item = S.sequence[S.showIndex];
+      if (item){
+        el.flashOrb.textContent = ICONS[item.icon];
+        el.flashOrb.className = 'flashOrb on ' + item.type;
+        el.flashOrb.style.setProperty('--glow', GLOWS[item.icon]);
+      }
+    } else if (S.subPhase === 'input'){
+      el.stageLbl.textContent = '輪到你了！依序點選真實訊號';
+      el.flashOrb.className = 'flashOrb';
+    } else if (S.subPhase === 'result'){
+      el.flashOrb.className = 'flashOrb';
+      if (S.resultOutcome === 'success'){
+        el.stageLbl.textContent = '太棒了！';
+      } else if (S.resultOutcome === 'fail'){
+        el.stageLbl.textContent = '記錯了...再試一次';
+      } else {
+        el.stageLbl.textContent = '生命值耗盡';
+      }
+    }
+
+    el.resultBanner.classList.toggle('show', S.subPhase === 'result');
+    if (S.subPhase === 'result'){
+      if (S.resultOutcome === 'success'){
+        el.resultBanner.textContent = '✓ 正確！';
+        el.resultBanner.className = 'show good';
+      } else {
+        el.resultBanner.textContent = '✗ 錯誤';
+        el.resultBanner.className = 'show bad';
+      }
+    }
+
+    // progress dots (only meaningful during input phase)
+    el.progressRow.innerHTML = '';
+    if (S.realSequence && S.realSequence.length){
+      for (let i=0;i<S.realSequence.length;i++){
+        const d = document.createElement('div');
+        d.className = 'pdot' + (i < S.inputIndex ? ' filled' : '');
+        el.progressRow.appendChild(d);
+      }
+    }
+
+    // pads
+    el.pads.forEach((pad,i)=>{
+      pad.classList.toggle('disabled', S.subPhase !== 'input');
+      pad.classList.toggle('lit', S.wrongFlashIdx === i);
+    });
+  }
+
+  function setManual(v){ S.manual = !!v; }
+  function advance(seconds){
+    const steps = Math.ceil(seconds/0.05);
+    for (let i=0;i<steps;i++){ updateGame(0.05); }
+    renderAll();
+  }
+  function forceEnd(result){
+    S.phase = 'win';
+    S.won = (result === 'win');
+    renderAll();
+  }
+  function isGameOver(){ return S.phase === 'win'; }
+
+  // input wiring
+  el.btnStart.addEventListener('click', ()=>{ start(); });
+  el.btnRetry.addEventListener('click', ()=>{ start(); });
+  el.menuBtn.addEventListener('click', ()=>{
+    if (S.phase === 'playing'){ S.phase = 'paused'; renderAll(); }
+  });
+  el.btnResume.addEventListener('click', ()=>{
+    if (S.phase === 'paused'){ S.phase = 'playing'; renderAll(); }
+  });
+  el.pads.forEach((pad,i)=>{
+    pad.addEventListener('click', ()=>{ pressButton(i); });
+  });
+
+  // main loop
+  let lastT = performance.now();
+  function loop(t){
+    const dt = Math.min(0.1, (t-lastT)/1000);
+    lastT = t;
+    if (S.phase === 'playing' && !S.manual){
+      updateGame(dt);
+      renderAll();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  renderAll();
+
+  window.__EM = { state:S, start, pressButton, setManual, advance, forceEnd, isGameOver };
+})();
+</script>
+</body>
+</html>
