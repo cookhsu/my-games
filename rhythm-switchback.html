@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>節奏急轉彎</title>
+<style>
+  :root{
+    --bg1:#140a1a; --bg2:#271038; --accent:#c45cff; --accent2:#5cffd4;
+    --good:#4affa0; --bad:#ff5c5c; --warn:#ffcf4a; --fg:#f6f0ff; --muted:#ac9bd6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg1);overflow:hidden;font-family:'Segoe UI',"PingFang TC","Microsoft JhengHei",sans-serif;}
+  #app{
+    position:fixed;inset:0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(196,92,255,0.16), transparent 55%),
+      radial-gradient(circle at 85% 90%, rgba(92,255,212,0.12), transparent 55%),
+      linear-gradient(170deg, var(--bg1), var(--bg2));
+    color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    user-select:none;
+  }
+  .hud{
+    position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:center; padding:14px 16px; font-size:14px; color:var(--muted); z-index:6;
+  }
+  .hud b{color:var(--fg); font-weight:700;}
+  .hud .lives{color:var(--bad); letter-spacing:2px;}
+  #menuBtn{
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--fg);
+    border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer;
+  }
+  .screen{
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; width:100%; max-width:420px; z-index:4;
+  }
+  .screen.show{display:flex;}
+  .title{
+    font-size:27px; font-weight:800; letter-spacing:2px; margin:0 0 6px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:14px; margin-bottom:22px; line-height:1.6;}
+  .btn{
+    background:linear-gradient(135deg,var(--accent),#6b2a9e); color:#fff; border:none;
+    padding:14px 36px; border-radius:30px; font-size:17px; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 24px rgba(196,92,255,0.35); margin-top:8px;
+  }
+  #playArea{display:none; flex-direction:column; align-items:center; width:100%; height:100%; position:relative;}
+  #playArea.show{display:flex;}
+  .waveBadge{
+    position:fixed; top:40px; left:50%; transform:translateX(-50%); font-size:12px;
+    color:var(--muted); letter-spacing:2px; z-index:6;
+  }
+  #warnBanner{
+    position:absolute; top:70px; left:50%; transform:translateX(-50%) scale(0.8); z-index:6;
+    font-size:16px; font-weight:800; color:var(--warn); opacity:0; transition:opacity .12s, transform .12s;
+    text-shadow:0 0 16px rgba(255,207,74,0.8);
+  }
+  #warnBanner.show{ opacity:1; transform:translateX(-50%) scale(1); }
+  #mirrorBadge{
+    position:absolute; top:100px; left:50%; transform:translateX(-50%); z-index:6;
+    font-size:12px; color:var(--accent2); letter-spacing:2px; opacity:0; transition:opacity .15s;
+  }
+  #mirrorBadge.show{ opacity:1; }
+
+  #track{
+    position:relative; width:92vw; max-width:360px; flex:1; margin-top:130px; margin-bottom:0;
+    display:flex; gap:6px;
+  }
+  .lane{ position:relative; flex:1; height:100%; border-left:1px solid rgba(255,255,255,0.06); }
+  .lane:first-child{ border-left:none; }
+  .note{
+    position:absolute; left:4px; right:4px; height:30px; border-radius:8px;
+    background:rgba(196,92,255,0.5); border:2px solid rgba(196,92,255,0.8);
+  }
+  .note.good{ background:rgba(74,255,160,0.5); border-color:var(--good); }
+  .note.bad{ background:rgba(255,92,92,0.4); border-color:var(--bad); opacity:0.5; }
+  #hitLine{
+    position:absolute; left:0; right:0; bottom:88px; height:3px; background:rgba(255,255,255,0.25);
+  }
+  #hitLine.warn{ background:var(--warn); box-shadow:0 0 10px var(--warn); }
+  #pads{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:8px; width:92vw; max-width:360px;
+    margin:14px 0 18px;
+  }
+  .pad{
+    height:64px; border-radius:14px; background:rgba(255,255,255,0.06); border:2px solid rgba(255,255,255,0.15);
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:var(--fg);
+    transition:transform .07s ease, filter .07s ease;
+  }
+  .pad:active{ transform:scale(0.92); }
+  .pad.lit{ filter:brightness(1.7); }
+  .pad.mirrorMode{ border-color:var(--warn); }
+  .rowBtns{ display:flex; gap:12px; }
+  #finalStats{ font-size:16px; margin:10px 0 20px; color:var(--fg); line-height:1.8; }
+  #finalStats b{ color:var(--accent2); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hud" id="hudBar" style="display:none;">
+    <div>第 <b id="hudWave">1</b>/3 輪</div>
+    <div class="lives" id="hudLives">❤❤❤</div>
+    <button id="menuBtn">暫停</button>
+  </div>
+
+  <div class="screen show" id="screenMenu">
+    <div class="title">節奏急轉彎</div>
+    <div class="sub">音符會落入四條軌道，請按下對應按鈕擊中！<br>
+      但注意——畫面閃爍警告後，左右按鍵配置會突然「鏡像翻轉」，<br>
+      你必須立刻改按相反方向的按鈕才能擊中音符！</div>
+    <button class="btn" id="btnStart">開始遊戲</button>
+  </div>
+
+  <div class="screen" id="screenPaused">
+    <div class="title" style="font-size:24px;">已暫停</div>
+    <button class="btn" id="btnResume">繼續遊戲</button>
+  </div>
+
+  <div class="screen" id="screenWin">
+    <div class="title" id="winTitle" style="font-size:24px;">挑戰完成！</div>
+    <div id="finalStats"></div>
+    <div class="rowBtns">
+      <button class="btn" id="btnRetry">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="playArea">
+    <div class="waveBadge" id="waveBadge">WAVE 1</div>
+    <div id="warnBanner">⚠ 即將翻轉！</div>
+    <div id="mirrorBadge">鏡像模式中</div>
+    <div id="track">
+      <div class="lane" data-l="0"></div>
+      <div class="lane" data-l="1"></div>
+      <div class="lane" data-l="2"></div>
+      <div class="lane" data-l="3"></div>
+      <div id="hitLine"></div>
+    </div>
+    <div id="pads">
+      <div class="pad" data-i="0">A</div>
+      <div class="pad" data-i="1">B</div>
+      <div class="pad" data-i="2">C</div>
+      <div class="pad" data-i="3">D</div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+  'use strict';
+  const SEED = 20260517;
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  let rng = mulberry32(SEED);
+
+  const TOTAL_WAVES = 3;
+  const LIVES_START = 3;
+  const PASS_RATIO = 0.65;
+  const HIT_WINDOW = 12;
+  const MISS_POS = -16;
+  const START_POS = 100;
+  const WARNING_DUR = 0.6;
+
+  function notesForWave(w){ return [14,18,22][w-1]; }
+  function intervalForWave(w){ return [0.6,0.5,0.42][w-1]; }
+  function travelForWave(w){ return [1.3,1.1,0.95][w-1]; }
+  function flipIntervalForWave(w){ return [4.5,3.6,2.9][w-1]; }
+
+  const S = {
+    phase:'menu', wave:1, lives:LIVES_START,
+    notes:[], chartTime:0,
+    hitCount:0, resolvedCount:0,
+    mirrored:false, cyclePos:0, cycleLen:4.5, warningActive:false,
+    litPad:-1, litTimer:0,
+    bestScore:0, totalHits:0,
+    manual:false, _runSeedOffset:0
+  };
+  try{ S.bestScore = parseInt(localStorage.getItem('sw_best')||'0',10) || 0; }catch(e){}
+
+  const el = {
+    hudBar: document.getElementById('hudBar'),
+    hudWave: document.getElementById('hudWave'),
+    hudLives: document.getElementById('hudLives'),
+    menuBtn: document.getElementById('menuBtn'),
+    screenMenu: document.getElementById('screenMenu'),
+    screenPaused: document.getElementById('screenPaused'),
+    screenWin: document.getElementById('screenWin'),
+    btnStart: document.getElementById('btnStart'),
+    btnResume: document.getElementById('btnResume'),
+    btnRetry: document.getElementById('btnRetry'),
+    winTitle: document.getElementById('winTitle'),
+    finalStats: document.getElementById('finalStats'),
+    playArea: document.getElementById('playArea'),
+    waveBadge: document.getElementById('waveBadge'),
+    warnBanner: document.getElementById('warnBanner'),
+    mirrorBadge: document.getElementById('mirrorBadge'),
+    track: document.getElementById('track'),
+    hitLine: document.getElementById('hitLine'),
+    lanes: Array.from(document.querySelectorAll('.lane')),
+    pads: Array.from(document.querySelectorAll('.pad'))
+  };
+
+  function buildChart(wave){
+    const n = notesForWave(wave);
+    const interval = intervalForWave(wave);
+    const notes = [];
+    for (let i=0;i<n;i++){
+      notes.push({
+        id:i, lane: Math.floor(rng()*4),
+        spawnTime: i*interval, spawned:false, pos: START_POS,
+        resolved:false, hit:false
+      });
+    }
+    return notes;
+  }
+
+  function newRound(){
+    S.notes = buildChart(S.wave);
+    S.chartTime = 0;
+    S.hitCount = 0;
+    S.resolvedCount = 0;
+    S.mirrored = false;
+    S.cyclePos = 0;
+    S.cycleLen = flipIntervalForWave(S.wave);
+    S.warningActive = false;
+  }
+
+  function resetHeat(){ newRound(); }
+
+  function start(){
+    rng = mulberry32(SEED + S._runSeedOffset);
+    S._runSeedOffset += 1;
+    S.phase = 'playing';
+    S.wave = 1;
+    S.lives = LIVES_START;
+    S.totalHits = 0;
+    newRound();
+    renderAll();
+  }
+
+  function laneForPad(padIdx){ return S.mirrored ? (3 - padIdx) : padIdx; }
+
+  function findCandidate(lane){
+    let best = null, bestDist = Infinity;
+    for (const note of S.notes){
+      if (!note.spawned || note.resolved || note.lane !== lane) continue;
+      const dist = Math.abs(note.pos);
+      if (dist <= HIT_WINDOW && dist < bestDist){ best = note; bestDist = dist; }
+    }
+    return best;
+  }
+
+  function pressPad(padIdx){
+    if (S.phase !== 'playing') return;
+    const lane = laneForPad(padIdx);
+    const note = findCandidate(lane);
+    S.litPad = padIdx;
+    S.litTimer = 0.15;
+    if (note){
+      note.resolved = true; note.hit = true;
+      S.resolvedCount += 1; S.hitCount += 1; S.totalHits += 1;
+    } else {
+      // whiff: no in-window note in that lane right now; no resolution happens
+    }
+    checkWaveComplete();
+    renderAll();
+  }
+
+  function checkWaveComplete(){
+    if (S.resolvedCount >= S.notes.length){
+      const ratio = S.notes.length ? (S.hitCount / S.notes.length) : 0;
+      if (ratio >= PASS_RATIO){
+        S.wave += 1;
+        if (S.wave > TOTAL_WAVES){ finishWin(true); return; }
+        newRound();
+      } else {
+        S.lives -= 1;
+        if (S.lives <= 0){ finishWin(false); return; }
+        resetHeat();
+      }
+    }
+  }
+
+  function finishWin(won){
+    try{
+      if (S.totalHits > S.bestScore){
+        S.bestScore = S.totalHits;
+        localStorage.setItem('sw_best', String(S.bestScore));
+      }
+    }catch(e){}
+    S.phase = 'win';
+    S.won = won;
+  }
+
+  function updateGame(dt){
+    if (S.phase !== 'playing') return;
+    S.chartTime += dt;
+
+    if (S.litTimer > 0){ S.litTimer -= dt; if (S.litTimer <= 0) S.litPad = -1; }
+
+    // flip cycle
+    S.cyclePos += dt;
+    S.warningActive = S.cyclePos >= (S.cycleLen - WARNING_DUR);
+    if (S.cyclePos >= S.cycleLen){
+      S.cyclePos = 0;
+      S.mirrored = !S.mirrored;
+      S.warningActive = false;
+    }
+
+    const speed = START_POS / travelForWave(S.wave);
+    let autoMiss = false;
+    for (const note of S.notes){
+      if (note.resolved) continue;
+      if (!note.spawned){
+        if (S.chartTime >= note.spawnTime){ note.spawned = true; } else { continue; }
+      }
+      note.pos -= speed * dt;
+      if (note.pos <= MISS_POS){
+        note.resolved = true; note.hit = false;
+        S.resolvedCount += 1;
+        autoMiss = true;
+      }
+    }
+    if (autoMiss){ checkWaveComplete(); }
+  }
+
+  function renderAll(){
+    el.screenMenu.classList.toggle('show', S.phase==='menu');
+    el.screenPaused.classList.toggle('show', S.phase==='paused');
+    el.screenWin.classList.toggle('show', S.phase==='win');
+    el.playArea.classList.toggle('show', S.phase==='playing' || S.phase==='paused');
+    el.hudBar.style.display = (S.phase==='playing'||S.phase==='paused') ? 'flex' : 'none';
+
+    if (S.phase === 'win'){
+      el.winTitle.textContent = S.won ? '🎉 挑戰完成！' : '節奏中斷...';
+      el.finalStats.innerHTML = `累積命中 <b>${S.totalHits}</b>　最佳紀錄 <b>${S.bestScore}</b>`;
+    }
+
+    if (S.phase !== 'playing' && S.phase !== 'paused') return;
+
+    el.hudWave.textContent = String(S.wave);
+    el.hudLives.textContent = '❤'.repeat(Math.max(0,S.lives)) + '🖤'.repeat(Math.max(0, LIVES_START - Math.max(0,S.lives)));
+    el.waveBadge.textContent = 'WAVE ' + S.wave;
+
+    el.warnBanner.classList.toggle('show', S.warningActive);
+    el.mirrorBadge.classList.toggle('show', S.mirrored);
+    el.hitLine.classList.toggle('warn', S.warningActive);
+
+    const trackH = el.track.clientHeight || 420;
+    const hitLineY = trackH - 88;
+    el.lanes.forEach(lane=>{
+      lane.querySelectorAll('.note').forEach(n=>n.remove());
+    });
+    for (const note of S.notes){
+      if (!note.spawned) continue;
+      if (note.resolved && note.pos < MISS_POS) continue;
+      const ratio = 1 - (note.pos / START_POS);
+      const y = ratio * hitLineY;
+      if (y < -40 || y > trackH + 40) continue;
+      const n = document.createElement('div');
+      n.className = 'note' + (note.resolved ? (note.hit ? ' good' : ' bad') : '');
+      n.style.top = y + 'px';
+      el.lanes[note.lane].appendChild(n);
+    }
+
+    el.pads.forEach((pad,i)=>{
+      pad.classList.toggle('lit', S.litPad === i);
+      pad.classList.toggle('mirrorMode', S.mirrored);
+      pad.textContent = S.mirrored ? ['D','C','B','A'][i] : ['A','B','C','D'][i];
+    });
+  }
+
+  function setManual(v){ S.manual = !!v; }
+  function advance(seconds){
+    const steps = Math.ceil(seconds/0.05);
+    for (let i=0;i<steps;i++){ updateGame(0.05); }
+    renderAll();
+  }
+  function forceEnd(result){
+    S.phase = 'win';
+    S.won = (result === 'win');
+    renderAll();
+  }
+  function isGameOver(){ return S.phase === 'win'; }
+
+  el.btnStart.addEventListener('click', ()=>{ start(); });
+  el.btnRetry.addEventListener('click', ()=>{ start(); });
+  el.menuBtn.addEventListener('click', ()=>{
+    if (S.phase === 'playing'){ S.phase = 'paused'; renderAll(); }
+  });
+  el.btnResume.addEventListener('click', ()=>{
+    if (S.phase === 'paused'){ S.phase = 'playing'; renderAll(); }
+  });
+  el.pads.forEach((pad,i)=>{
+    pad.addEventListener('click', ()=>{ pressPad(i); });
+  });
+  document.addEventListener('keydown', (e)=>{
+    if (S.phase !== 'playing') return;
+    const map = { a:0, A:0, s:1, S:1, d:2, D:2, f:3, F:3 };
+    if (map[e.key] !== undefined) pressPad(map[e.key]);
+  });
+
+  let lastT = performance.now();
+  function loop(t){
+    const dt = Math.min(0.1, (t-lastT)/1000);
+    lastT = t;
+    if (S.phase === 'playing' && !S.manual){
+      updateGame(dt);
+      renderAll();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  renderAll();
+
+  window.__SW = { state:S, start, pressPad, setManual, advance, forceEnd, isGameOver };
+})();
+</script>
+</body>
+</html>
