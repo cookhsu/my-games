@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__EC_AC && window.__EC_AC.state==='suspended'){ window.__EC_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>電梯井惡夢</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#14181F; --ink:#E8EEF5; --muted:#8B96A8; --gold:#FFC83D; --red:#FF4D4D; --green:#5CE68C; --steel:#5D7A96; --rust:#D4571F; --cyan:#4DE0F0; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #1E2530 0%, #14181F 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(20,24,31,.84); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(20,24,31,.84); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:54px; bottom:0; display:none; flex-direction:column; align-items:center; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .gapWrap{ width:300px; height:9px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .gapFill{ height:100%; background:linear-gradient(90deg,var(--green),var(--gold),var(--red)); transition:width .15s ease; }
+  .gapLabel{ font-size:10.5px; color:var(--muted); }
+
+  .shaft{ position:relative; width:220px; height:400px; border-radius:16px; overflow:hidden;
+    background:linear-gradient(180deg,#232A36 0%,#1A2029 60%,#0E1116 100%);
+    border-left:6px solid var(--steel); border-right:6px solid var(--steel); }
+  .hazard{ position:absolute; left:0; right:0; bottom:0; background:linear-gradient(0deg,var(--rust),rgba(212,87,31,.2));
+    box-shadow:0 0 20px 8px rgba(212,87,31,.6); transition:height .1s linear; }
+  .debrisEl{ position:absolute; width:36px; height:28px; display:flex; align-items:center; justify-content:center; font-size:18px;
+    background:rgba(255,77,77,.3); border:1.5px solid rgba(255,77,77,.7); border-radius:6px; }
+  .climber{ position:absolute; font-size:30px; transition:left .15s, bottom .18s; z-index:3; }
+
+  .comboTxt{ font-family:'Fredoka',sans-serif; font-size:13px; color:var(--gold); font-weight:600; min-height:18px; }
+
+  .ctrlGrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; width:260px; margin-top:2px; }
+  .cBtn{ font-family:'Fredoka',sans-serif; font-size:16px; font-weight:600; color:#14181F;
+    background:linear-gradient(135deg,var(--cyan),#9df0f7); border:none; padding:14px 4px; border-radius:14px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(77,224,240,.28); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.rBtn{ background:linear-gradient(135deg,var(--gold),#ffe08a); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:220px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:16px; font-weight:700; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .25s;
+    transform:scale(.8); }
+  .flashTxt.show{ opacity:1; transform:scale(1); }
+  .flashTxt.good{ color:var(--green); text-shadow:0 2px 14px rgba(92,230,140,.5); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 2px 14px rgba(255,77,77,.5); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(8,10,14,.92); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:21px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#14181F;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="pill">⬆️ <b id="heightTxt">0</b>/300</div>
+    <div class="pill">🔥 <b id="gapTxt">0</b>m</div>
+    <div class="pill">⭐ <b id="scoreTxt">0</b></div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="gapLabel">🔥 安全間距（被追上就出局）</div>
+    <div class="gapWrap"><div class="gapFill" id="gapFill"></div></div>
+    <div class="shaft" id="shaft">
+      <div class="hazard" id="hazard"></div>
+      <div class="climber" id="climber">🧗</div>
+    </div>
+    <div class="comboTxt" id="comboTxt"></div>
+    <div class="ctrlGrid">
+      <button class="cBtn" id="btnLeft">◀ 跳左牆</button>
+      <button class="cBtn rBtn" id="btnRight">跳右牆 ▶</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🏢 電梯井惡夢</h1>
+    <p class="sub">電梯井正在崩塌，從下方不斷竄升的火光快要追上你！左右交替跳躍攀爬雙側牆面往上逃生，同側連按會滑落，小心掉落的碎片！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🏢 開始攀爬</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">🏆 成功逃出生天！</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__EC_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxJump(){ playTone(600,0.06,'triangle',0.1); }
+function sfxSlip(){ playTone(260,0.12,'sawtooth',0.1,180); }
+function sfxDebris(){ playTone(220,0.2,'sawtooth',0.14,90); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+function sfxLose(){ playTone(300,0.3,'sawtooth',0.14,80); }
+
+function loadBest(){ try{ var v=localStorage.getItem('ec_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('ec_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var TARGET_HEIGHT=300, HEIGHT_PER_JUMP=9, SLIP_PENALTY=4, DEBRIS_PENALTY=14;
+var HAZARD_SPEED_BASE=2.6, HAZARD_SPEED_RAMP=0.012;
+var SEED=81144;
+
+function genSchedule(){
+  var rng=mulberry32(SEED);
+  var debris=[];
+  var h=20;
+  while(h<TARGET_HEIGHT-10){
+    debris.push({ height:h, side: rng()<0.5?'L':'R', resolved:false });
+    h += 16+rng()*18;
+  }
+  return debris;
+}
+
+function S0(){
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    playerHeight:0,
+    hazardHeight:-30,
+    hazardSpeed:HAZARD_SPEED_BASE,
+    elapsed:0,
+    currentSide:'L',
+    score:0,
+    combo:0,
+    maxCombo:0,
+    debris:genSchedule(),
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+var SHAFT_H=400;
+
+function renderHUD(){
+  $('heightTxt').textContent=String(Math.max(0,Math.floor(S.playerHeight)));
+  var gap=Math.max(0, S.playerHeight - S.hazardHeight);
+  $('gapTxt').textContent=String(Math.floor(gap));
+  var pct=Math.max(0, Math.min(100, (gap/80)*100));
+  $('gapFill').style.width=pct+'%';
+  $('scoreTxt').textContent=String(S.score);
+  $('comboTxt').textContent = S.combo>1 ? ('🔥 '+S.combo+' 連續攀爬！') : '';
+}
+
+function heightToY(h){
+  // map a height value (relative to player's current climb window) to pixel from bottom
+  var rel = h - Math.max(0, S.playerHeight - 60);
+  return Math.max(0, Math.min(SHAFT_H, (rel/90)*SHAFT_H));
+}
+
+function renderShaft(){
+  var hazardY = heightToY(S.hazardHeight);
+  $('hazard').style.height = hazardY+'px';
+
+  var climber=$('climber');
+  climber.style.left = S.currentSide==='L' ? '14px' : 'calc(100% - 44px)';
+  climber.style.bottom = heightToY(S.playerHeight)+'px';
+
+  Array.from($('shaft').querySelectorAll('.debrisEl')).forEach(function(e){ e.remove(); });
+  S.debris.forEach(function(d){
+    if(d.resolved) return;
+    var y=heightToY(d.height);
+    if(y<-10 || y>SHAFT_H+10) return;
+    var div=document.createElement('div');
+    div.className='debrisEl';
+    div.style.bottom=y+'px';
+    div.style.left = d.side==='L' ? '8px' : 'calc(100% - 44px)';
+    div.textContent='🪨';
+    $('shaft').appendChild(div);
+  });
+}
+
+function renderAll(){ renderHUD(); renderShaft(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 750);
+}
+
+function checkDebris(){
+  S.debris.forEach(function(d){
+    if(d.resolved) return;
+    if(S.playerHeight>=d.height){
+      d.resolved=true;
+      if(d.side===S.currentSide){
+        S.playerHeight = Math.max(0, S.playerHeight - DEBRIS_PENALTY);
+        S.combo=0;
+        flash('💥 碎片擊中，摔落了！', 'bad');
+        sfxDebris();
+      }
+    }
+  });
+}
+
+function doJump(side){
+  if(S.phase!=='playing') return;
+  if(side===S.currentSide){
+    S.playerHeight = Math.max(0, S.playerHeight - SLIP_PENALTY);
+    S.combo=0;
+    flash('⚠️ 同側連跳，滑了一下！', 'bad');
+    sfxSlip();
+  } else {
+    S.currentSide=side;
+    S.playerHeight += HEIGHT_PER_JUMP;
+    S.combo++;
+    if(S.combo>S.maxCombo) S.maxCombo=S.combo;
+    S.score += 5 + Math.floor(S.combo/3);
+    sfxJump();
+    checkDebris();
+  }
+  renderAll();
+  checkEndConditions();
+}
+
+function checkEndConditions(){
+  if(S.phase!=='playing') return;
+  if(S.playerHeight<=S.hazardHeight){
+    endGame('lose','被崩塌的火光追上了……');
+    return;
+  }
+  if(S.playerHeight>=TARGET_HEIGHT){
+    S.score += Math.floor((S.playerHeight-S.hazardHeight)*2);
+    endGame('win','成功爬出電梯井，逃出生天！');
+  }
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  S.elapsed += dt;
+  S.hazardSpeed = HAZARD_SPEED_BASE + S.elapsed*HAZARD_SPEED_RAMP;
+  S.hazardHeight += S.hazardSpeed*dt;
+  renderAll();
+  checkEndConditions();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🏆 成功逃出生天！', lose:'💥 慘遭吞沒'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.maxCombo>=14?3:(S.maxCombo>=6?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　最高連續 '+S.maxCombo+'　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnLeft').addEventListener('click', function(){ doJump('L'); });
+$('btnRight').addEventListener('click', function(){ doJump('R'); });
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key==='ArrowLeft') doJump('L');
+  else if(e.key==='ArrowRight') doJump('R');
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing') updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__EC = {
+  state:S,
+  start:function(){ startGame(); },
+  jumpLeft:function(){ doJump('L'); },
+  jumpRight:function(){ doJump('R'); },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
