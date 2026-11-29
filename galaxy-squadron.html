@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__GX_AC && window.__GX_AC.state==='suspended'){ window.__GX_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>大蜜蜂戰隊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#050812; --ink:#EAF2FF; --muted:#5E7098; --gold:#FFD23D; --red:#FF4D5E; --green:#3DFF9E; --amber:#FFB23D; --cyan:#3DE0FF; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #0B1226 0%, #050812 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(5,8,18,.86); border:1px solid rgba(255,178,61,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(5,8,18,.86); border:1px solid rgba(255,178,61,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:50px; bottom:0; display:none; flex-direction:column; align-items:center; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .field{ position:relative; width:300px; height:420px; border-radius:6px; overflow:hidden;
+    background:linear-gradient(180deg,#070B1A 0%,#050812 100%); border:1px solid rgba(255,178,61,.25);
+    box-shadow:inset 0 0 30px rgba(255,178,61,.05); }
+
+  .alienEl{ position:absolute; width:20px; height:16px; font-size:16px; line-height:16px; text-align:center; }
+  .alienEl.boss{ font-size:18px; }
+  .shipEl{ position:absolute; width:22px; height:16px; font-size:17px; line-height:16px; text-align:center; }
+  .captiveEl{ position:absolute; width:16px; height:14px; font-size:13px; line-height:14px; text-align:center; opacity:.85; }
+  .bulletEl{ position:absolute; width:3px; height:10px; border-radius:2px; }
+  .bulletEl.player{ background:var(--cyan); box-shadow:0 0 5px rgba(61,224,255,.9); }
+  .bulletEl.enemy{ background:var(--red); box-shadow:0 0 5px rgba(255,77,94,.9); }
+
+  .ctrlGrid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; width:300px; margin-top:2px; }
+  .cBtn{ font-family:'Noto Sans TC',sans-serif; font-size:13px; font-weight:600; color:#050812;
+    background:linear-gradient(135deg,var(--amber),#ffe3b0); border:none; padding:14px 1px; border-radius:9px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(255,178,61,.25); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.fireBtn{ background:linear-gradient(135deg,var(--cyan),#9df1ff); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:170px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--green); text-shadow:0 0 10px rgba(61,255,158,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(2,4,10,.94); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--amber); text-shadow:0 0 10px rgba(255,178,61,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--amber); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#050812;
+    background:linear-gradient(135deg,var(--amber),#ffe3b0); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,178,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">分<b id="scoreTxt">0</b></div>
+    <div class="pill">👾<b id="alienTxt">32</b></div>
+    <div class="pill">波<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="field" id="field"></div>
+    <div class="ctrlGrid">
+      <button class="cBtn" id="btnLeft">◀</button>
+      <button class="cBtn fireBtn" id="btnFire">🔫 開火</button>
+      <button class="cBtn" id="btnRight">▶</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🐝 大蜜蜂戰隊</h1>
+    <p class="sub">整齊的外星蜂群會不時脫隊俯衝攻擊，手動瞄準移動、手動開火才能命中！小心首領蜂會用光束捕捉你的戰機——擊落正在擄機的首領蜂即可救回戰友，組成威力加倍的雙機砲！撐過三波蜂群即可獲勝。</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🐝 開始迎戰</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__GX_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxShoot(){ playTone(880,0.05,'square',0.05,500); }
+function sfxAlienDie(){ playTone(320,0.1,'square',0.09,110); }
+function sfxBossDie(){ playTone(220,0.25,'sawtooth',0.12,70); }
+function sfxCapture(){ playTone(500,0.3,'sawtooth',0.1,180); }
+function sfxRescue(){ playTone(500,0.1,'triangle',0.1); setTimeout(function(){playTone(750,0.12,'triangle',0.1);},100); }
+function sfxPlayerHit(){ playTone(180,0.25,'sawtooth',0.12,60); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(260,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('gx_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('gx_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var FIELD_W=300, FIELD_H=420;
+var ROWS=4, COLS=8, SP_X=28, SP_Y=26, START_X=28, START_Y=50;
+var PLAYER_Y=390, PLAYER_W=22, STEP_X=18;
+var BULLET_SPEED=260, ENEMY_BULLET_SPEED=150;
+var LIVES_START=3, TOTAL_WAVES=3;
+var DIVE_DEPTH=345, DIVE_DURATION_BASE=2.0;
+var SEED=20260517;
+
+function buildFormation(rng, wave){
+  var list=[];
+  var idx=0;
+  for(var r=0;r<ROWS;r++){
+    for(var c=0;c<COLS;c++){
+      var fx = START_X + c*SP_X;
+      var fy = START_Y + r*SP_Y;
+      list.push({
+        id: idx++,
+        isBoss: (r===0 && c===0),
+        formationX: fx, formationY: fy,
+        x: fx, y: fy,
+        alive:true, diving:false, diveT:0, diveDur:DIVE_DURATION_BASE,
+        diveTargetX: fx, carrying:false
+      });
+    }
+  }
+  return list;
+}
+
+function S0(){
+  return {
+    phase:'menu',
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    score:0,
+    wave:1,
+    aliens:[],
+    playerBullets:[],
+    enemyBullets:[],
+    playerX: FIELD_W/2,
+    shootCooldown:0,
+    diveSpawnAcc:0,
+    dualFighter:false,
+    captiveWaiting:false,
+    captureCooldown:0,
+    sway:0,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetWaveBoard(){
+  S.aliens = buildFormation(S.rng, S.wave);
+  S.playerBullets=[];
+  S.enemyBullets=[];
+  S.playerX = FIELD_W/2;
+  S.shootCooldown=0;
+  S.diveSpawnAcc=0;
+  S.dualFighter=false;
+  S.captiveWaiting=false;
+  S.captureCooldown=0;
+  S.sway=0;
+}
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+  resetWaveBoard();
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('scoreTxt').textContent=String(S.score);
+  $('alienTxt').textContent=String(S.aliens.filter(function(a){return a.alive;}).length);
+  $('waveTxt').textContent=String(S.wave);
+}
+
+function renderField(){
+  var html='';
+  S.aliens.forEach(function(a){
+    if(!a.alive) return;
+    html += '<div class="alienEl'+(a.isBoss?' boss':'')+'" style="left:'+(a.x-10)+'px;top:'+(a.y-8)+'px">'+(a.isBoss?'👑':'🐝')+'</div>';
+    if(a.isBoss && a.carrying){
+      html += '<div class="captiveEl" style="left:'+(a.x-8)+'px;top:'+(a.y+14)+'px">🚀</div>';
+    }
+  });
+  S.playerBullets.forEach(function(b){
+    html += '<div class="bulletEl player" style="left:'+(b.x-1.5)+'px;top:'+(b.y)+'px"></div>';
+  });
+  S.enemyBullets.forEach(function(b){
+    html += '<div class="bulletEl enemy" style="left:'+(b.x-1.5)+'px;top:'+(b.y)+'px"></div>';
+  });
+  var shipIcon = S.dualFighter ? '🚀🚀' : '🚀';
+  var shipW = S.dualFighter ? 34 : 22;
+  html += '<div class="shipEl" style="left:'+(S.playerX-shipW/2)+'px;top:'+(PLAYER_Y-8)+'px;width:'+shipW+'px">'+shipIcon+'</div>';
+  $('field').innerHTML=html;
+}
+
+function renderAll(){ renderHUD(); renderField(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function moveLeft(){ if(S.phase!=='playing') return; S.playerX=Math.max(16,S.playerX-STEP_X); }
+function moveRight(){ if(S.phase!=='playing') return; S.playerX=Math.min(FIELD_W-16,S.playerX+STEP_X); }
+
+function shoot(){
+  if(S.phase!=='playing') return;
+  if(S.shootCooldown>0) return;
+  S.shootCooldown=0.28;
+  if(S.dualFighter){
+    S.playerBullets.push({x:S.playerX-9, y:PLAYER_Y-10});
+    S.playerBullets.push({x:S.playerX+9, y:PLAYER_Y-10});
+  } else {
+    S.playerBullets.push({x:S.playerX, y:PLAYER_Y-10});
+  }
+  sfxShoot();
+}
+
+function aliveAliens(){ return S.aliens.filter(function(a){return a.alive;}); }
+
+function loseLife(reason){
+  if(S.dualFighter){
+    S.dualFighter=false;
+    flash('💥 雙機砲被擊落一台！', 'bad');
+    sfxPlayerHit();
+    return;
+  }
+  S.lives -= 1;
+  flash('💥 '+reason, 'bad');
+  sfxPlayerHit();
+  if(S.lives<=0){
+    endGame('lose','戰機被擊毀！');
+  } else {
+    S.playerX = FIELD_W/2;
+  }
+}
+
+function checkWaveClear(){
+  if(S.phase!=='playing') return;
+  if(aliveAliens().length===0){
+    if(S.wave>=TOTAL_WAVES){
+      S.score += 150;
+      endGame('win','成功殲滅三波蜂群，戰隊凱旋歸來！');
+    } else {
+      S.wave += 1;
+      flash('第 '+S.wave+' 波蜂群來襲！', 'good');
+      resetWaveBoard();
+    }
+  }
+}
+
+function startDive(a){
+  a.diving=true;
+  a.diveT=0;
+  a.diveDur = DIVE_DURATION_BASE - (S.wave-1)*0.25;
+  a.diveTargetX = S.playerX;
+}
+
+function updateDiveSpawns(dt){
+  S.diveSpawnAcc += dt;
+  var interval = Math.max(0.9, 2.0 - S.wave*0.3);
+  if(S.diveSpawnAcc>=interval){
+    S.diveSpawnAcc=0;
+    var candidates = S.aliens.filter(function(a){ return a.alive && !a.diving; });
+    if(candidates.length>0){
+      var pick = candidates[Math.floor(S.rng()*candidates.length)];
+      startDive(pick);
+    }
+  }
+}
+
+function updateAliens(dt){
+  S.sway += dt;
+  var swayOffset = Math.sin(S.sway*1.2)*10;
+
+  S.aliens.forEach(function(a){
+    if(!a.alive) return;
+    if(a.diving){
+      a.diveT += dt/a.diveDur;
+      if(a.diveT>=1){
+        a.diving=false;
+        a.diveT=0;
+        a.x = a.formationX + swayOffset;
+        a.y = a.formationY;
+      } else {
+        var t=a.diveT;
+        var curveY = Math.sin(t*Math.PI)*DIVE_DEPTH;
+        a.x = a.formationX + (a.diveTargetX-a.formationX)*Math.sin(t*Math.PI/2);
+        a.y = a.formationY + curveY;
+        if(a.carrying){
+          // dragged captive follows boss position; nothing extra needed, rendered relative
+        }
+        // enemy occasionally fires during dive (midpoint)
+        if(!a._fired && t>0.4){
+          a._fired=true;
+          S.enemyBullets.push({x:a.x, y:a.y+8});
+        }
+      }
+    } else {
+      a.x = a.formationX + swayOffset;
+      a.y = a.formationY;
+      a._fired=false;
+    }
+  });
+}
+
+function updateBullets(dt){
+  for(var i=S.playerBullets.length-1;i>=0;i--){
+    var b=S.playerBullets[i];
+    b.y -= BULLET_SPEED*dt;
+    if(b.y<-10){ S.playerBullets.splice(i,1); continue; }
+    var hit=false;
+    for(var j=0;j<S.aliens.length;j++){
+      var a=S.aliens[j];
+      if(!a.alive) continue;
+      if(Math.abs(b.x-a.x)<11 && Math.abs(b.y-a.y)<10){
+        if(a.isBoss && a.carrying){
+          a.carrying=false;
+          a.alive=false;
+          S.dualFighter=true;
+          S.score += 100;
+          flash('💙 救回戰友！雙機砲啟動！', 'good');
+          sfxRescue();
+        } else {
+          a.alive=false;
+          S.score += a.isBoss ? 60 : 20;
+          if(a.isBoss) sfxBossDie(); else sfxAlienDie();
+        }
+        S.playerBullets.splice(i,1);
+        hit=true;
+        checkWaveClear();
+        break;
+      }
+    }
+    if(hit) continue;
+  }
+
+  for(var k=S.enemyBullets.length-1;k>=0;k--){
+    var eb=S.enemyBullets[k];
+    eb.y += ENEMY_BULLET_SPEED*dt;
+    if(eb.y>FIELD_H+10){ S.enemyBullets.splice(k,1); continue; }
+    if(Math.abs(eb.x-S.playerX)<12 && Math.abs(eb.y-PLAYER_Y)<10){
+      S.enemyBullets.splice(k,1);
+      loseLife('被敵彈擊中！');
+      if(S.phase!=='playing') return;
+    }
+  }
+}
+
+function updateCaptureAndRam(dt){
+  if(S.captureCooldown>0) S.captureCooldown -= dt;
+  S.aliens.forEach(function(a){
+    if(!a.alive || !a.diving) return;
+    var closeX = Math.abs(a.x-S.playerX)<13;
+    var closeY = Math.abs(a.y-PLAYER_Y)<11;
+    if(closeX && closeY){
+      if(a.isBoss && !a.carrying && S.captureCooldown<=0){
+        a.carrying=true;
+        a.diving=false; a.diveT=0;
+        a.x=a.formationX; a.y=a.formationY;
+        S.captureCooldown=1.0;
+        flash('⚠️ 戰機被首領蜂擄走！', 'bad');
+        sfxCapture();
+      } else if(!a.isBoss){
+        a.alive=false;
+        loseLife('與蜂群相撞！');
+      }
+    }
+  });
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  if(S.shootCooldown>0) S.shootCooldown -= dt;
+
+  updateDiveSpawns(dt);
+  updateAliens(dt);
+  updateBullets(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  updateCaptureAndRam(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🎉 戰隊凱旋！', lose:'💥 戰機墜毀'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.lives>=2?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 波　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnLeft').addEventListener('click', moveLeft);
+$('btnRight').addEventListener('click', moveRight);
+$('btnFire').addEventListener('click', shoot);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key==='ArrowLeft') moveLeft();
+  else if(e.key==='ArrowRight') moveRight();
+  else if(e.key===' ') shoot();
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__GX = {
+  state:S,
+  start:function(){ startGame(); },
+  moveLeft:function(){ moveLeft(); },
+  moveRight:function(){ moveRight(); },
+  shoot:function(){ shoot(); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
