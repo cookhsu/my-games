@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__DJ_AC && window.__DJ_AC.state==='suspended'){ window.__DJ_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>DJ節拍對位手</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#140A1F; --ink:#F6ECFF; --muted:#8E7AA6; --gold:#FFD23D; --red:#FF4D5E; --a:#FF5CA8; --b:#5CC8FF; --deep:#0B0614; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #2C1544 0%, #140A1F 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px; flex-wrap:wrap;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(20,10,31,.86); border:1px solid rgba(255,92,168,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(20,10,31,.86); border:1px solid rgba(255,92,168,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:56px; bottom:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+  .stage.on{ display:flex; }
+
+  .dialWrap{ position:relative; width:220px; height:220px; }
+  .dial{ position:absolute; inset:0; border-radius:50%; border:3px solid rgba(255,255,255,.08); background:radial-gradient(circle,#1c0e2c 0%,#140A1F 75%); }
+  .dialCenter{ position:absolute; left:50%; top:50%; width:10px; height:10px; margin:-5px; border-radius:50%; background:#fff; z-index:3; }
+  .needle{ position:absolute; left:50%; top:50%; width:4px; height:100px; margin-left:-2px; transform-origin:50% 0%; border-radius:3px; z-index:2; }
+  .needle.a{ background:linear-gradient(180deg,var(--a),rgba(255,92,168,0)); }
+  .needle.b{ background:linear-gradient(180deg,var(--b),rgba(92,200,255,0)); height:85px; }
+  .alignGlow{ position:absolute; inset:-8px; border-radius:50%; border:3px solid transparent; transition:border-color .1s, box-shadow .1s; pointer-events:none; }
+  .alignGlow.near{ border-color:var(--gold); box-shadow:0 0 22px rgba(255,210,61,.5); }
+
+  .legend{ display:flex; gap:18px; font-size:11px; color:var(--muted); }
+  .legend span{ display:flex; align-items:center; gap:5px; }
+  .dot{ width:10px; height:10px; border-radius:50%; }
+  .dot.a{ background:var(--a); }
+  .dot.b{ background:var(--b); }
+
+  .progressRow{ display:flex; gap:6px; }
+  .progressDot{ width:14px; height:14px; border-radius:50%; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2); }
+  .progressDot.filled{ background:var(--gold); border-color:var(--gold); }
+
+  .missRow{ font-size:11px; color:var(--muted); font-family:'Press Start 2P',monospace; }
+
+  .btnSync{ width:220px; padding:18px; border-radius:14px; border:none; font-family:'Noto Sans TC',sans-serif; font-weight:700;
+    font-size:18px; background:linear-gradient(135deg,var(--gold),#ffe8a3); color:#140A1F; cursor:pointer; box-shadow:0 6px 18px rgba(255,210,61,.35); }
+  .btnSync:active{ transform:scale(.94); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:120px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--gold); text-shadow:0 0 10px rgba(255,210,61,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(11,6,20,.95); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:13px; margin:0; color:var(--a); text-shadow:0 0 10px rgba(255,92,168,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--gold); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#140A1F;
+    background:linear-gradient(135deg,var(--gold),#ffe8a3); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,210,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">失誤<b id="missTxt">0</b>/<b id="maxMissTxt">5</b></div>
+    <div class="pill">輪<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="legend">
+      <span><span class="dot a"></span>主軌 A</span>
+      <span><span class="dot b"></span>副軌 B</span>
+    </div>
+    <div class="dialWrap">
+      <div class="dial"></div>
+      <div class="alignGlow" id="alignGlow"></div>
+      <div class="needle a" id="needleA"></div>
+      <div class="needle b" id="needleB"></div>
+      <div class="dialCenter"></div>
+    </div>
+    <div class="progressRow" id="progressRow"></div>
+    <div class="missRow" id="missRow">失誤 0/5</div>
+    <button class="btnSync" id="btnSync">🎚 SYNC！</button>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🎧 DJ節拍對位手</h1>
+    <p class="sub">粉紅主軌 A 與藍色副軌 B 以不同轉速繞圈，兩根指針每繞一圈都會交會一次——抓準兩指針幾乎重疊的瞬間按下「SYNC！」才算對拍成功！按太早或太晚都算失誤，失誤次數超過上限會扣血重來。每輪達成指定對拍次數才能晉級，三輪全過才是真正的對位大師！</p>
+    <div class="stat">最佳連續對拍 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🎧 開始對位</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__DJ_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxSync(){ playTone(600,0.1,'sine',0.12); setTimeout(function(){playTone(900,0.08,'sine',0.1);},60); }
+function sfxMiss(){ playTone(150,0.15,'sawtooth',0.08,60); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(250,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('dj_best'); return v?parseInt(v,10):0; }catch(e){ return 0; } }
+function saveBest(v){ try{ localStorage.setItem('dj_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var LIVES_START=3, TOTAL_WAVES=3, SEED=20260517, BASE_SPEED=70;
+
+function toleranceForWave(w){ return w===1?10:(w===2?8:6); }
+function driftRangeForWave(w){ return w===1?[30,55]:(w===2?[45,80]:[65,110]); }
+function maxMissForWave(w){ return w===1?5:(w===2?4:3); }
+function targetSyncsForWave(w){ return w===1?4:(w===2?5:6); }
+
+function randomDrift(rng, wave){
+  var range=driftRangeForWave(wave);
+  var mag=range[0]+rng()*(range[1]-range[0]);
+  var sign=rng()<0.5?-1:1;
+  return sign*mag;
+}
+
+function normDiff(d){
+  d = d % 360;
+  if(d>180) d-=360;
+  if(d<-180) d+=360;
+  return d;
+}
+
+function S0(){
+  return {
+    phase:'menu',
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    wave:1,
+    angleA:0,
+    angleB:0,
+    speedA:BASE_SPEED,
+    speedB:BASE_SPEED,
+    syncsAchieved:0,
+    missCount:0,
+    bestStreak:loadBest(),
+    currentStreak:0
+  };
+}
+var S=S0();
+
+function resetHeat(){
+  S.angleA=0;
+  S.angleB=S.rng()*360;
+  S.speedA=BASE_SPEED;
+  S.speedB=BASE_SPEED+randomDrift(S.rng, S.wave);
+  S.syncsAchieved=0;
+  S.missCount=0;
+  renderAll();
+}
+
+function resetState(){
+  var fresh=S0();
+  fresh.bestStreak=S.bestStreak;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+  resetHeat();
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderAll(){
+  $('livesTxt').textContent=String(S.lives);
+  $('missTxt').textContent=String(S.missCount);
+  $('maxMissTxt').textContent=String(maxMissForWave(S.wave));
+  $('missRow').textContent='失誤 '+S.missCount+'/'+maxMissForWave(S.wave);
+  $('waveTxt').textContent=String(S.wave);
+  $('needleA').style.transform='rotate('+S.angleA+'deg)';
+  $('needleB').style.transform='rotate('+S.angleB+'deg)';
+  var diff=Math.abs(normDiff(S.angleB-S.angleA));
+  $('alignGlow').className='alignGlow'+(diff<=toleranceForWave(S.wave)*1.6?' near':'');
+
+  var target=targetSyncsForWave(S.wave);
+  var html='';
+  for(var i=0;i<target;i++){
+    html+='<div class="progressDot'+(i<S.syncsAchieved?' filled':'')+'"></div>';
+  }
+  $('progressRow').innerHTML=html;
+}
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 700);
+}
+
+function pressSync(){
+  if(S.phase!=='playing') return;
+  var diff=Math.abs(normDiff(S.angleB-S.angleA));
+  if(diff <= toleranceForWave(S.wave)){
+    S.syncsAchieved+=1;
+    S.currentStreak+=1;
+    if(S.currentStreak>S.bestStreak){ S.bestStreak=S.currentStreak; saveBest(S.bestStreak); }
+    sfxSync();
+    flash('🎚 對拍成功！', 'good');
+    S.speedB = BASE_SPEED + randomDrift(S.rng, S.wave);
+    if(S.syncsAchieved>=targetSyncsForWave(S.wave)){
+      if(S.wave>=TOTAL_WAVES){
+        endGame('win','三輪節拍全數對位成功，榮登DJ對位大師！');
+      } else {
+        S.wave+=1;
+        resetHeat();
+      }
+      return;
+    }
+  } else {
+    S.missCount+=1;
+    S.currentStreak=0;
+    sfxMiss();
+    flash('💢 沒對準！', 'bad');
+    if(S.missCount>=maxMissForWave(S.wave)){
+      S.lives-=1;
+      if(S.lives<=0){
+        endGame('lose','節拍對位失誤過多，挑戰結束！');
+        return;
+      } else {
+        resetHeat();
+        return;
+      }
+    }
+  }
+  renderAll();
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  S.angleA=(S.angleA + S.speedA*dt) % 360;
+  S.angleB=(S.angleB + S.speedB*dt) % 360;
+  if(S.angleA<0) S.angleA+=360;
+  if(S.angleB<0) S.angleB+=360;
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🏆 對位大師誕生！', lose:'💥 挑戰失敗'};
+  $('winTitle').textContent=titleMap[result];
+  var stars = result==='win' ? (S.lives>=2?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 輪　最佳連續對拍 '+S.bestStreak;
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnSync').addEventListener('click', pressSync);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key===' '){ pressSync(); }
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = String(S.bestStreak);
+  show('ovMenu');
+}
+$('bestTxt').textContent = String(S.bestStreak);
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__DJ = {
+  state:S,
+  start:function(){ startGame(); },
+  pressSync:function(){ pressSync(); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
