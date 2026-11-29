@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__DD_AC && window.__DD_AC.state==='suspended'){ window.__DD_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>無人機閃避快遞員</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#101722; --ink:#E6F2FF; --muted:#7E93AC; --gold:#FFC83D; --red:#FF4D6D; --green:#5CE68C; --blue:#4D7CFF; --cyan:#4DE0F0; --warn:#FF3B5C; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #182438 0%, #101722 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(16,23,34,.84); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(16,23,34,.84); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:54px; bottom:0; display:none; flex-direction:column; align-items:center; gap:6px; }
+  .stage.on{ display:flex; }
+
+  .distWrap{ width:300px; height:9px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .distFill{ height:100%; background:linear-gradient(90deg,var(--blue),var(--cyan)); transition:width .2s ease; }
+  .distLabel{ font-size:10.5px; color:var(--muted); }
+
+  .track{ position:relative; width:300px; height:400px; border-radius:16px; overflow:hidden;
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px;
+    background:linear-gradient(180deg,#1A2436 0%,#121A28 50%,#0A0F18 100%); }
+  .lane{ position:relative; overflow:hidden; border-left:2px dashed rgba(255,255,255,.2); transition:background .15s; }
+  .lane:first-child{ border-left:none; }
+  .lane.covered{ background:rgba(255,59,92,.22); }
+
+  .judgeCol{ position:absolute; bottom:60px; left:0; right:0; height:2px; background:rgba(255,255,255,.15); }
+
+  .pulseEl{ position:absolute; left:3px; right:3px; height:14px; border-radius:7px; background:rgba(255,59,92,.6); border:1.5px solid rgba(255,59,92,.9); }
+  .pkgEl{ position:absolute; left:3px; right:3px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:18px; background:rgba(255,200,61,.28); border:1.5px solid rgba(255,200,61,.7); }
+
+  .runner{ position:absolute; bottom:18px; left:50%; transform:translateX(-50%); font-size:28px; z-index:3; transition:left .15s; }
+
+  .droneLabel{ font-size:10.5px; color:var(--muted); display:flex; align-items:center; gap:4px; }
+
+  .ctrlGrid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; width:300px; margin-top:4px; }
+  .cBtn{ font-family:'Fredoka',sans-serif; font-size:13px; font-weight:600; color:#101722;
+    background:linear-gradient(135deg,var(--cyan),#9df0f7); border:none; padding:12px 4px; border-radius:12px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(77,224,240,.28); }
+  .cBtn:active{ transform:scale(.94); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:270px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:16px; font-weight:700; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .25s;
+    transform:scale(.8); }
+  .flashTxt.show{ opacity:1; transform:scale(1); }
+  .flashTxt.good{ color:var(--green); text-shadow:0 2px 14px rgba(92,230,140,.5); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 2px 14px rgba(255,77,109,.5); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(6,9,14,.92); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:21px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#101722;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="pill">📏 <b id="distTxt">0</b>/450</div>
+    <div class="pill">❤️ <b id="livesTxt">3</b></div>
+    <div class="pill">⭐ <b id="scoreTxt">0</b></div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="distLabel">📦 外送距離</div>
+    <div class="distWrap"><div class="distFill" id="distFill"></div></div>
+    <div class="track" id="track">
+      <div class="lane lane0" id="lane0"></div>
+      <div class="lane lane1" id="lane1"></div>
+      <div class="lane lane2" id="lane2"></div>
+      <div class="judgeCol"></div>
+      <div class="runner" id="runner">🧑‍💼</div>
+    </div>
+    <div class="droneLabel">🛸 紅色區域＝無人機正在掃描的巷道</div>
+    <div class="ctrlGrid">
+      <button class="cBtn" id="btnLeft">◀ 左移</button>
+      <button class="cBtn" id="btnMid">中線</button>
+      <button class="cBtn" id="btnRight">右移 ▶</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🛸 無人機閃避快遞員</h1>
+    <p class="sub">巡邏無人機的紅色掃描區會在三條巷道間來回移動，掃描瞬間若站在紅區就會被發現！觀察掃描節奏提前移到安全巷道，沿路收集包裹完成外送！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">📦 開始外送</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">🏆 外送完成！</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__DD_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxSafe(){ playTone(700,0.06,'triangle',0.1); }
+function sfxPkg(){ playTone(620,0.06,'triangle',0.1); setTimeout(function(){playTone(880,0.07,'triangle',0.1);},60); }
+function sfxCaught(){ playTone(220,0.22,'sawtooth',0.14,90); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+function sfxLose(){ playTone(300,0.3,'sawtooth',0.14,80); }
+
+function loadBest(){ try{ var v=localStorage.getItem('dd_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('dd_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var FINISH_DISTANCE=450, BASE_SPEED=7, SPEED_RAMP=0.12, MAX_SPEED=15, LIVES_START=3;
+var CYCLE_T=1.8;
+var SEED=74512;
+
+function coveredLaneAt(elapsed){
+  var t = elapsed % CYCLE_T;
+  if(t<0) t += CYCLE_T;
+  var seg = CYCLE_T/3;
+  return Math.floor(t/seg) % 3;
+}
+
+function genSchedule(){
+  var rng=mulberry32(SEED);
+  var pulses=[], packages=[];
+  var d=16;
+  while(d<FINISH_DISTANCE-10){
+    pulses.push({ distance:d, resolved:false });
+    d += 14+rng()*11;
+  }
+  var pd=10;
+  while(pd<FINISH_DISTANCE-5){
+    packages.push({ distance:pd, lane:Math.floor(rng()*3), resolved:false });
+    pd += 15+rng()*13;
+  }
+  return { pulses:pulses, packages:packages };
+}
+
+function S0(){
+  var sched=genSchedule();
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    elapsed:0,
+    distance:0,
+    lane:1,
+    lives:LIVES_START,
+    score:0,
+    delivered:0,
+    pulses:sched.pulses,
+    packages:sched.packages,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('distTxt').textContent=String(Math.floor(S.distance));
+  $('livesTxt').textContent=String(S.lives);
+  $('scoreTxt').textContent=String(S.score);
+  $('distFill').style.width=Math.min(100,(S.distance/FINISH_DISTANCE)*100)+'%';
+}
+
+var VIEW_SPAN=55, LANE_H=400;
+
+function renderTrack(){
+  for(var i=0;i<3;i++){ $('lane'+i).innerHTML=''; }
+  var covered = coveredLaneAt(S.elapsed);
+  for(var i=0;i<3;i++){
+    $('lane'+i).className='lane lane'+i+(i===covered?' covered':'');
+  }
+  S.pulses.forEach(function(p){
+    if(p.resolved) return;
+    var rel=p.distance-S.distance;
+    if(rel<-6 || rel>VIEW_SPAN) return;
+    var y = LANE_H - 60 - (rel/VIEW_SPAN)*(LANE_H-60);
+    for(var i=0;i<3;i++){
+      var div=document.createElement('div');
+      div.className='pulseEl';
+      div.style.top=y+'px';
+      $('lane'+i).appendChild(div);
+    }
+  });
+  S.packages.forEach(function(pk){
+    if(pk.resolved) return;
+    var rel=pk.distance-S.distance;
+    if(rel<-6 || rel>VIEW_SPAN) return;
+    var y = LANE_H - 60 - (rel/VIEW_SPAN)*(LANE_H-60);
+    var div=document.createElement('div');
+    div.className='pkgEl';
+    div.style.top=y+'px';
+    div.textContent='📦';
+    $('lane'+pk.lane).appendChild(div);
+  });
+}
+
+function renderRunner(){
+  var r=$('runner');
+  var leftPct=[16.6,50,83.3][S.lane];
+  r.style.left=leftPct+'%';
+}
+
+function renderAll(){ renderHUD(); renderTrack(); renderRunner(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 800);
+}
+
+function moveLane(dir){
+  if(S.phase!=='playing') return;
+  S.lane=Math.max(0,Math.min(2,S.lane+dir));
+  renderRunner();
+}
+
+function setLane(lane){
+  if(S.phase!=='playing') return;
+  S.lane=Math.max(0,Math.min(2,lane));
+  renderRunner();
+}
+
+function loseLife(reason){
+  S.lives-=1;
+  flash('🚨 '+reason, 'bad');
+  sfxCaught();
+  if(S.lives<=0){
+    endGame('lose','在 '+Math.floor(S.distance)+' 公尺處被無人機逮到……');
+  }
+}
+
+function resolvePulse(p){
+  p.resolved=true;
+  var covered=coveredLaneAt(S.elapsed);
+  if(covered===S.lane){
+    loseLife('被無人機發現了！');
+  } else {
+    S.score += 10;
+    flash('✅ 安全通過掃描！', 'good');
+    sfxSafe();
+  }
+}
+
+function resolvePackage(pk){
+  pk.resolved=true;
+  if(pk.lane!==S.lane) return;
+  S.score += 15;
+  S.delivered++;
+  sfxPkg();
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  S.elapsed += dt;
+  var speed=Math.min(MAX_SPEED, BASE_SPEED + (S.distance/FINISH_DISTANCE)*(MAX_SPEED-BASE_SPEED));
+  S.distance += speed*dt;
+
+  S.pulses.forEach(function(p){ if(!p.resolved && S.distance>=p.distance) resolvePulse(p); });
+  S.packages.forEach(function(pk){ if(!pk.resolved && S.distance>=pk.distance) resolvePackage(pk); });
+
+  renderAll();
+
+  if(S.phase!=='playing') return;
+  if(S.distance>=FINISH_DISTANCE){
+    S.score += S.delivered*5;
+    endGame('win','成功送達所有包裹，安全返回！');
+  }
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🏆 外送完成！', lose:'💥 任務失敗'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.lives>=3?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　送達包裹 '+S.delivered+'　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnLeft').addEventListener('click', function(){ moveLane(-1); });
+$('btnRight').addEventListener('click', function(){ moveLane(1); });
+$('btnMid').addEventListener('click', function(){ setLane(1); });
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key==='ArrowLeft') moveLane(-1);
+  else if(e.key==='ArrowRight') moveLane(1);
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing') updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__DD = {
+  state:S,
+  start:function(){ startGame(); },
+  moveLane:function(dir){ moveLane(dir); },
+  setLane:function(lane){ setLane(lane); },
+  currentCoveredLane:function(){ return coveredLaneAt(S.elapsed); },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
