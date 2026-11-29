@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__WL_AC && window.__WL_AC.state==='suspended'){ window.__WL_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>舉重大力士</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#1A0E07; --ink:#FFF3E6; --muted:#A3815C; --gold:#FFD23D; --red:#FF4D5E; --green:#3DFFC8; --cyan:#FF9D3D; --deep:#120804; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #3A1D0C 0%, #1A0E07 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px; flex-wrap:wrap;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(26,14,7,.86); border:1px solid rgba(255,157,61,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(26,14,7,.86); border:1px solid rgba(255,157,61,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:56px; bottom:0; display:none; flex-direction:column; align-items:center; gap:10px; }
+  .stage.on{ display:flex; }
+
+  .arena{ position:relative; width:300px; height:260px; border-radius:8px; overflow:hidden;
+    background:linear-gradient(180deg,#2A1608 0%,#1A0E07 70%); border:1px solid rgba(255,157,61,.25); }
+  .phaseLbl{ position:absolute; top:8px; left:0; right:0; text-align:center; font-size:11px; color:var(--muted); font-family:'Press Start 2P',monospace; }
+
+  .lifterEl{ position:absolute; bottom:18px; left:50%; font-size:46px; transition:transform .08s linear; transform-origin:bottom center; }
+
+  .pullBarWrap{ position:absolute; bottom:40px; left:30px; right:30px; height:18px; border-radius:9px; background:rgba(0,0,0,.4); border:1px solid rgba(255,157,61,.3); overflow:hidden; }
+  .pullBarFill{ height:100%; background:linear-gradient(90deg,var(--cyan),var(--gold)); width:0%; }
+  .pullTarget{ position:absolute; top:-2px; bottom:-2px; width:2px; background:#fff; }
+
+  .swayBarWrap{ position:absolute; bottom:40px; left:30px; right:30px; height:18px; border-radius:9px; background:rgba(0,0,0,.4); border:1px solid rgba(255,157,61,.3); overflow:hidden; }
+  .swayMid{ position:absolute; top:0; bottom:0; left:50%; width:2px; background:rgba(255,255,255,.4); }
+  .swayLimitL,.swayLimitR{ position:absolute; top:0; bottom:0; width:2px; background:rgba(255,77,94,.6); }
+  .swayMarker{ position:absolute; top:-2px; bottom:-2px; width:6px; border-radius:3px; background:var(--green); box-shadow:0 0 6px rgba(61,255,200,.7); }
+
+  .lockBarWrap{ position:absolute; bottom:40px; left:30px; right:30px; height:18px; border-radius:9px; background:rgba(0,0,0,.4); border:1px solid rgba(255,157,61,.3); overflow:hidden; }
+  .lockSweet{ position:absolute; top:0; bottom:0; left:35%; width:30%; background:rgba(61,255,200,.3); }
+  .lockMarker{ position:absolute; top:-2px; bottom:-2px; width:4px; background:var(--gold); box-shadow:0 0 6px rgba(255,210,61,.8); }
+
+  .ctrlGrid{ display:flex; gap:10px; width:300px; justify-content:center; }
+  .cBtn{ font-size:18px; font-family:'Noto Sans TC',sans-serif; font-weight:700; background:linear-gradient(135deg,var(--cyan),#ffce9e); border:none; padding:16px 22px; border-radius:12px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(255,157,61,.25); color:#1A0E07; flex:1; }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.gold{ background:linear-gradient(135deg,var(--gold),#ffe793); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:160px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--green); text-shadow:0 0 10px rgba(61,255,200,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(10,5,2,.95); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:14px; margin:0; color:var(--cyan); text-shadow:0 0 10px rgba(255,157,61,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--cyan); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#1A0E07;
+    background:linear-gradient(135deg,var(--cyan),#ffce9e); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,157,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">分<b id="scoreTxt">0.0</b></div>
+    <div class="pill">輪<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="arena" id="arena">
+      <div class="phaseLbl" id="phaseLbl">拉舉階段</div>
+    </div>
+    <div class="ctrlGrid" id="ctrlGrid">
+      <button class="cBtn gold" id="btnMash">💪 拉舉！</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🏋️ 舉重大力士</h1>
+    <p class="sub">第一階段快速連點拉舉按鈕累積力量舉起槓鈴；第二階段槓鈴過頭後會左右搖晃，按方向鍵修正平衡撐住不倒；最後抓準時機按下「鎖定」完成上膊，三輪都要壓過評審最高分才能奪冠！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🏁 開始比賽</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__WL_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxMash(){ playTone(300+Math.random()*120,0.05,'square',0.06); }
+function sfxLiftUp(){ playTone(400,0.2,'sine',0.1,900); }
+function sfxCorrect(){ playTone(600,0.06,'triangle',0.08,750); }
+function sfxLockGood(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(784,0.15,'square',0.12);},100); }
+function sfxDrop(){ playTone(180,0.35,'sawtooth',0.14,40); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(260,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('wl_best'); return v?parseFloat(v):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('wl_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var LIVES_START=3, TOTAL_WAVES=3;
+var SEED=20260517;
+var TAP_GAIN=2.2, PULL_DECAY=6;
+var SWAY_LIMIT=40, BALANCE_CORRECT=10;
+var LOCKOUT_TIMEOUT=2.0, LOCKOUT_FAIL_THRESHOLD=35;
+
+function pullTargetForWave(w){ return [18,24,30][w-1] || 30; }
+function pullTimeLimitForWave(w){ return [5.0,4.5,4.0][w-1] || 4.0; }
+function swayDriftForWave(w){ return [18,24,30][w-1] || 30; }
+function balanceDurationForWave(w){ return [3.0,3.5,4.0][w-1] || 4.0; }
+function lockoutSpeedForWave(w){ return [3,4,5][w-1] || 5; }
+
+function aiScoresForWave(rng, wave){
+  var base = wave===1 ? [6.0,6.5,7.0] : wave===2 ? [7.0,7.5,8.0] : [8.0,8.5,9.0];
+  return base.map(function(s){ return Math.min(10, s + (rng()-0.5)*0.6); });
+}
+
+function S0(){
+  return {
+    phase:'menu',
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    wave:1,
+    liftPhase:'pull', // pull | balance | lockout
+    pullPower:0,
+    pullTimer:0,
+    pullTarget:18,
+    pullTimeLimit:5.0,
+    pullSpeedScore:0,
+    sway:0,
+    swaySum:0,
+    swayCount:0,
+    balanceTimer:0,
+    balanceDuration:3.0,
+    swayDrift:18,
+    lockoutTimer:0,
+    lockoutMarker:50,
+    lockoutSpeed:3,
+    aiScores:[],
+    lastScore:0,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetRound(){
+  S.liftPhase='pull';
+  S.pullPower=0;
+  S.pullTimer=0;
+  S.pullTarget=pullTargetForWave(S.wave);
+  S.pullTimeLimit=pullTimeLimitForWave(S.wave);
+  S.pullSpeedScore=0;
+  S.sway=0;
+  S.swaySum=0;
+  S.swayCount=0;
+  S.balanceTimer=0;
+  S.balanceDuration=balanceDurationForWave(S.wave);
+  S.swayDrift=swayDriftForWave(S.wave);
+  S.lockoutTimer=0;
+  S.lockoutMarker=50;
+  S.lockoutSpeed=lockoutSpeedForWave(S.wave);
+  S.aiScores=aiScoresForWave(S.rng, S.wave);
+  S.lastScore=0;
+}
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+  resetRound();
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('scoreTxt').textContent=S.lastScore.toFixed(1);
+  $('waveTxt').textContent=String(S.wave);
+}
+
+function phaseLabel(){
+  if(S.liftPhase==='pull') return '拉舉階段';
+  if(S.liftPhase==='balance') return '平衡階段';
+  return '鎖定階段';
+}
+
+function renderCtrl(){
+  if(S.liftPhase==='pull'){
+    $('ctrlGrid').innerHTML = '<button class="cBtn gold" id="btnMash">💪 拉舉！</button>';
+    $('btnMash').addEventListener('click', function(){ pressPull(); });
+  } else if(S.liftPhase==='balance'){
+    $('ctrlGrid').innerHTML = '<button class="cBtn" id="btnL">⬅ 修正</button><button class="cBtn" id="btnR">修正 ➡</button>';
+    $('btnL').addEventListener('click', function(){ pressBalance('left'); });
+    $('btnR').addEventListener('click', function(){ pressBalance('right'); });
+  } else {
+    $('ctrlGrid').innerHTML = '<button class="cBtn gold" id="btnLock">🔒 鎖定！</button>';
+    $('btnLock').addEventListener('click', function(){ pressLockout(); });
+  }
+}
+
+function renderArena(){
+  var html = '<div class="phaseLbl" id="phaseLbl">'+phaseLabel()+'</div>';
+  if(S.liftPhase==='pull'){
+    var pct = Math.min(100, S.pullPower/S.pullTarget*100);
+    html += '<div class="pullBarWrap"><div class="pullBarFill" style="width:'+pct+'%"></div></div>';
+  } else if(S.liftPhase==='balance'){
+    var swayPct = 50 + (S.sway/ (SWAY_LIMIT*1.5)) * 50;
+    swayPct = Math.max(0, Math.min(100, swayPct));
+    var limPctL = 50 - (SWAY_LIMIT/(SWAY_LIMIT*1.5))*50;
+    var limPctR = 50 + (SWAY_LIMIT/(SWAY_LIMIT*1.5))*50;
+    html += '<div class="swayBarWrap"><div class="swayMid"></div><div class="swayLimitL" style="left:'+limPctL+'%"></div><div class="swayLimitR" style="left:'+limPctR+'%"></div><div class="swayMarker" style="left:'+swayPct+'%"></div></div>';
+  } else {
+    var lockPct = Math.min(100, Math.max(0, S.lockoutMarker));
+    html += '<div class="lockBarWrap"><div class="lockSweet"></div><div class="lockMarker" style="left:'+lockPct+'%"></div></div>';
+  }
+  var tiltDeg = S.liftPhase==='balance' ? Math.max(-25, Math.min(25, S.sway/2)) : 0;
+  html += '<div class="lifterEl" style="transform:translateX(-50%) rotate('+tiltDeg+'deg)">🏋️</div>';
+  $('arena').innerHTML = html;
+}
+
+function renderAll(){ renderHUD(); renderArena(); renderCtrl(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function pressPull(){
+  if(S.phase!=='playing' || S.liftPhase!=='pull') return;
+  S.pullPower += TAP_GAIN;
+  sfxMash();
+  if(S.pullPower >= S.pullTarget){
+    S.pullSpeedScore = Math.max(0, Math.min(1, 1 - (S.pullTimer/S.pullTimeLimit)));
+    S.liftPhase='balance';
+    sfxLiftUp();
+    flash('🏋️ 舉起過頭！撐住平衡！', 'good');
+    renderCtrl();
+  }
+  renderAll();
+}
+
+function pressBalance(dir){
+  if(S.phase!=='playing' || S.liftPhase!=='balance') return;
+  if((dir==='left' && S.sway>0) || (dir==='right' && S.sway<0)){
+    var amt = Math.sign(S.sway) * Math.min(BALANCE_CORRECT, Math.abs(S.sway));
+    S.sway -= amt;
+    sfxCorrect();
+  }
+  renderAll();
+}
+
+function pressLockout(){
+  if(S.phase!=='playing' || S.liftPhase!=='lockout') return;
+  lockIt();
+}
+
+function lockIt(){
+  var dist = Math.abs(S.lockoutMarker-50);
+  var lockoutScore = Math.max(0, 1 - dist/50);
+  if(dist > LOCKOUT_FAIL_THRESHOLD){
+    failAttempt('鎖槓失敗，槓鈴掉落！');
+    return;
+  }
+  var avgAbsSway = S.swayCount>0 ? (S.swaySum/S.swayCount) : 0;
+  var balanceScore = Math.max(0, Math.min(1, 1 - avgAbsSway/SWAY_LIMIT));
+  var totalScore = S.pullSpeedScore*3 + balanceScore*3 + lockoutScore*4;
+  totalScore = Math.min(10, Math.max(0, totalScore));
+  S.lastScore = totalScore;
+
+  if(dist<10){ sfxLockGood(); flash('🥇 完美上膊鎖定！', 'good'); }
+  else { sfxLockGood(); flash('✔ 完成舉重！', 'good'); }
+
+  var fasterCount = S.aiScores.filter(function(s){ return s>totalScore; }).length;
+  var placement = fasterCount+1;
+  if(placement===1){
+    if(S.wave>=TOTAL_WAVES){
+      endGame('win','三輪舉重皆奪下評審最高分，榮登舉重冠軍！');
+    } else {
+      S.wave += 1;
+      resetRound();
+      renderCtrl();
+    }
+  } else {
+    loseRound('只拿到第'+placement+'名，未能晉級！');
+  }
+}
+
+function failAttempt(reason){
+  sfxDrop();
+  flash('💥 '+reason, 'bad');
+  loseRound(reason);
+}
+
+function loseRound(reason){
+  S.lives -= 1;
+  if(S.lives<=0){
+    endGame('lose','槓鈴掉落，挑戰失敗！');
+  } else {
+    resetRound();
+    renderCtrl();
+  }
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+
+  if(S.liftPhase==='pull'){
+    S.pullTimer += dt;
+    S.pullPower = Math.max(0, S.pullPower - PULL_DECAY*dt);
+    if(S.pullTimer >= S.pullTimeLimit){
+      failAttempt('力量不足，未能拉起槓鈴！');
+      renderAll();
+      return;
+    }
+  } else if(S.liftPhase==='balance'){
+    S.balanceTimer += dt;
+    S.sway += (S.rng()-0.5) * S.swayDrift * dt;
+    S.swaySum += Math.abs(S.sway);
+    S.swayCount += 1;
+    if(Math.abs(S.sway) > SWAY_LIMIT){
+      failAttempt('槓鈴失衡掉落！');
+      renderAll();
+      return;
+    }
+    if(S.balanceTimer >= S.balanceDuration){
+      S.liftPhase='lockout';
+      S.lockoutTimer=0;
+      renderCtrl();
+    }
+  } else if(S.liftPhase==='lockout'){
+    S.lockoutTimer += dt;
+    S.lockoutMarker = 50 + Math.sin(S.lockoutTimer*S.lockoutSpeed)*50;
+    if(S.lockoutTimer >= LOCKOUT_TIMEOUT){
+      lockIt();
+      if(S.phase!=='playing'){ renderAll(); return; }
+    }
+  }
+
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🎉 冠軍誕生！', lose:'💥 挑戰失敗'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.lastScore;
+  var isNew = result==='win' && (S.best===null || finalScore>S.best);
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.lives>=2?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 輪　本輪得分 '+finalScore.toFixed(1)+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(S.liftPhase==='pull' && e.key===' '){ pressPull(); }
+  else if(S.liftPhase==='balance' && e.key==='ArrowLeft'){ pressBalance('left'); }
+  else if(S.liftPhase==='balance' && e.key==='ArrowRight'){ pressBalance('right'); }
+  else if(S.liftPhase==='lockout' && e.key===' '){ pressLockout(); }
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? S.best.toFixed(1) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? S.best.toFixed(1) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__WL = {
+  state:S,
+  start:function(){ startGame(); },
+  pressPull:function(){ pressPull(); },
+  pressBalance:function(dir){ pressBalance(dir); },
+  pressLockout:function(){ pressLockout(); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
