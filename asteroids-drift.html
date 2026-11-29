@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__AS_AC && window.__AS_AC.state==='suspended'){ window.__AS_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>小行星衝撞</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#02030A; --ink:#E8F4FF; --muted:#5C7390; --gold:#FFD23D; --red:#FF4D5E; --cyan:#3DE0FF; --violet:#9D7BFF; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #070A1A 0%, #02030A 70%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+
+  .pixelFont{ font-family:'Press Start 2P',monospace; }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:5; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(2,3,10,.86); border:1px solid rgba(61,224,255,.3); padding:5px 8px; border-radius:6px; font-size:10.5px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(2,3,10,.86); border:1px solid rgba(61,224,255,.3); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:6; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:50px; bottom:0; display:none; flex-direction:column; align-items:center; gap:8px; }
+  .stage.on{ display:flex; }
+
+  .field{ position:relative; width:300px; height:390px; border-radius:6px; overflow:hidden;
+    background:#020309; border:1px solid rgba(61,224,255,.25); box-shadow:inset 0 0 30px rgba(61,224,255,.06); }
+  .star{ position:absolute; width:2px; height:2px; background:rgba(255,255,255,.4); border-radius:50%; }
+
+  .shipEl{ position:absolute; width:18px; height:18px; font-size:18px; line-height:18px; text-align:center;
+    transform-origin:center center; filter:drop-shadow(0 0 4px rgba(61,224,255,.7)); }
+  .astEl{ position:absolute; display:flex; align-items:center; justify-content:center; color:#AEB8C8;
+    border:2px solid #8A96AC; border-radius:38% 62% 55% 45% / 45% 38% 62% 55%; background:rgba(120,130,150,.12); }
+  .bulletEl{ position:absolute; width:4px; height:4px; background:var(--gold); border-radius:50%; box-shadow:0 0 5px rgba(255,210,61,.9); }
+  .ufoEl{ position:absolute; width:28px; height:16px; font-size:17px; line-height:16px; text-align:center; }
+  .ufoBulletEl{ position:absolute; width:4px; height:4px; background:var(--red); border-radius:50%; box-shadow:0 0 5px rgba(255,77,94,.9); }
+
+  .ctrlGrid{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; width:300px; margin-top:2px; }
+  .cBtn{ font-family:'Noto Sans TC',sans-serif; font-size:12px; font-weight:600; color:#02030A;
+    background:linear-gradient(135deg,var(--cyan),#9df1ff); border:none; padding:13px 2px; border-radius:10px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(61,224,255,.25); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.thrustBtn{ background:linear-gradient(135deg,var(--violet),#d3c3ff); }
+  .cBtn.fireBtn{ background:linear-gradient(135deg,var(--gold),#ffe793); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:230px; text-align:center;
+    font-family:'Press Start 2P',monospace; font-size:12px; opacity:0; pointer-events:none; z-index:7;
+    transition:opacity .2s; line-height:1.6; }
+  .flashTxt.show{ opacity:1; }
+  .flashTxt.good{ color:var(--cyan); text-shadow:0 0 10px rgba(61,224,255,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(1,1,6,.94); backdrop-filter:blur(4px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Press Start 2P',monospace; font-size:16px; margin:0; color:var(--cyan); text-shadow:0 0 10px rgba(61,224,255,.5); letter-spacing:1px; }
+  .ov h2{ font-family:'Press Start 2P',monospace; font-size:15px; margin:0; color:var(--cyan); }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Noto Sans TC',sans-serif; font-size:15px; font-weight:600; color:#02030A;
+    background:linear-gradient(135deg,var(--cyan),#9df1ff); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(61,224,255,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <div class="topbar pixelFont" id="topbar">
+    <div class="pill">❤<b id="livesTxt">3</b></div>
+    <div class="pill">分<b id="scoreTxt">0</b></div>
+    <div class="pill">波<b id="waveTxt">1</b>/3</div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="field" id="field"></div>
+    <div class="ctrlGrid">
+      <button class="cBtn" id="btnLeft">◀ 左轉</button>
+      <button class="cBtn thrustBtn" id="btnThrust">🚀 推進</button>
+      <button class="cBtn" id="btnRight">右轉 ▶</button>
+      <button class="cBtn fireBtn" id="btnFire">🔫 射擊</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>☄️ 小行星衝撞</h1>
+    <p class="sub">向量風格太空船自由旋轉、推進漂移，畫面邊界自動環繞穿越！射擊大型隕石使其分裂成小隕石，UFO 偶爾來襲，撐過三波隕石帶就能獲勝！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">☄️ 啟動引擎</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">勝利</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__AS_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.1,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxShoot(){ playTone(700,0.05,'square',0.05,500); }
+function sfxThrust(){ playTone(120,0.06,'sawtooth',0.02); }
+function sfxBreak(size){ playTone(size===3?180:(size===2?280:420),0.12,'sawtooth',0.1,60); }
+function sfxHit(){ playTone(160,0.3,'sawtooth',0.14,50); }
+function sfxUfo(){ playTone(500,0.1,'triangle',0.08); setTimeout(function(){playTone(750,0.11,'triangle',0.08);},90); }
+function sfxWin(){ playTone(523,0.1,'square',0.1); setTimeout(function(){playTone(659,0.1,'square',0.1);},110); setTimeout(function(){playTone(784,0.1,'square',0.1);},220); setTimeout(function(){playTone(1047,0.2,'square',0.12);},330); }
+function sfxLose(){ playTone(260,0.35,'sawtooth',0.12,45); }
+
+function loadBest(){ try{ var v=localStorage.getItem('as_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('as_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var FIELD_W=300, FIELD_H=390;
+var SHIP_R=9, ROT_STEP=0.45, THRUST_ACC=70, MAX_SPEED=120, DRAG=0.994;
+var BULLET_SPEED=200, BULLET_LIFE=1.1, BULLET_COOLDOWN=0.22;
+var LIVES_START=3, TOTAL_WAVES=3;
+var INVULN_TIME=1.5;
+var SEED=20260517;
+var AST_RADIUS={3:22,2:13,1:7};
+var AST_SCORE={3:20,2:50,1:100};
+var AST_SPEED={3:28,2:46,1:68};
+
+function wrap(v,max){ if(v<0) return v+max; if(v>=max) return v-max; return v; }
+
+function spawnAsteroid(rng, size, avoidX, avoidY){
+  var x,y;
+  do{
+    x=rng()*FIELD_W; y=rng()*FIELD_H;
+  } while(avoidX!==undefined && Math.hypot(x-avoidX,y-avoidY)<90);
+  var ang=rng()*Math.PI*2;
+  var spd=AST_SPEED[size]*(0.6+rng()*0.8);
+  return { x:x, y:y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd, size:size, rot:rng()*360 };
+}
+
+function buildWave(rng, wave){
+  var count = 3+wave; // wave1:4,wave2:5,wave3:6 large asteroids
+  var list=[];
+  for(var i=0;i<count;i++){
+    list.push(spawnAsteroid(rng, 3, FIELD_W/2, FIELD_H/2));
+  }
+  return list;
+}
+
+function S0(){
+  return {
+    phase:'menu', // menu|playing|paused|win
+    prePausePhase:null,
+    manual:false,
+    rng: mulberry32(SEED),
+    lives:LIVES_START,
+    score:0,
+    wave:1,
+    ship:{ x:FIELD_W/2, y:FIELD_H/2, vx:0, vy:0, angle:-Math.PI/2 },
+    invuln:0,
+    asteroids:[],
+    bullets:[],
+    fireCooldown:0,
+    ufo:null,
+    ufoAcc:0,
+    ufoBullets:[],
+    best:loadBest()
+  };
+}
+var S=S0();
+S.asteroids = buildWave(S.rng, S.wave);
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  fresh.asteroids=buildWave(fresh.rng, fresh.wave);
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('livesTxt').textContent=String(S.lives);
+  $('scoreTxt').textContent=String(S.score);
+  $('waveTxt').textContent=String(S.wave);
+}
+
+function renderField(){
+  var html='';
+  S.asteroids.forEach(function(a){
+    var r=AST_RADIUS[a.size];
+    html += '<div class="astEl" style="left:'+(a.x-r)+'px;top:'+(a.y-r)+'px;width:'+(r*2)+'px;height:'+(r*2)+'px;transform:rotate('+a.rot+'deg)"></div>';
+  });
+  S.bullets.forEach(function(b){
+    html += '<div class="bulletEl" style="left:'+(b.x-2)+'px;top:'+(b.y-2)+'px"></div>';
+  });
+  S.ufoBullets.forEach(function(b){
+    html += '<div class="ufoBulletEl" style="left:'+(b.x-2)+'px;top:'+(b.y-2)+'px"></div>';
+  });
+  if(S.ufo){
+    html += '<div class="ufoEl" style="left:'+S.ufo.x+'px;top:'+S.ufo.y+'px">🛸</div>';
+  }
+  var opacity = (S.invuln>0 && Math.floor(S.invuln*10)%2===0) ? 0.3 : 1;
+  var deg = (S.ship.angle*180/Math.PI)+90;
+  html += '<div class="shipEl" style="left:'+(S.ship.x-9)+'px;top:'+(S.ship.y-9)+'px;transform:rotate('+deg+'deg);opacity:'+opacity+'">🚀</div>';
+  $('field').innerHTML=html;
+}
+
+function renderAll(){ renderHUD(); renderField(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt pixelFont show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 900);
+}
+
+function rotateLeft(){ if(S.phase!=='playing') return; S.ship.angle -= ROT_STEP; }
+function rotateRight(){ if(S.phase!=='playing') return; S.ship.angle += ROT_STEP; }
+
+function thrust(){
+  if(S.phase!=='playing') return;
+  S.ship.vx += Math.cos(S.ship.angle)*THRUST_ACC*0.12;
+  S.ship.vy += Math.sin(S.ship.angle)*THRUST_ACC*0.12;
+  var spd=Math.hypot(S.ship.vx,S.ship.vy);
+  if(spd>MAX_SPEED){ S.ship.vx = S.ship.vx/spd*MAX_SPEED; S.ship.vy = S.ship.vy/spd*MAX_SPEED; }
+  sfxThrust();
+}
+
+function shoot(){
+  if(S.phase!=='playing') return;
+  if(S.fireCooldown>0) return;
+  S.bullets.push({
+    x:S.ship.x+Math.cos(S.ship.angle)*SHIP_R,
+    y:S.ship.y+Math.sin(S.ship.angle)*SHIP_R,
+    vx:Math.cos(S.ship.angle)*BULLET_SPEED,
+    vy:Math.sin(S.ship.angle)*BULLET_SPEED,
+    life:BULLET_LIFE
+  });
+  S.fireCooldown=BULLET_COOLDOWN;
+  sfxShoot();
+}
+
+function breakAsteroid(a, idx){
+  S.score += AST_SCORE[a.size];
+  sfxBreak(a.size);
+  S.asteroids.splice(idx,1);
+  if(a.size>1){
+    for(var i=0;i<2;i++){
+      var ang=S.rng()*Math.PI*2;
+      var spd=AST_SPEED[a.size-1]*(0.7+S.rng()*0.7);
+      S.asteroids.push({ x:a.x, y:a.y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd, size:a.size-1, rot:S.rng()*360 });
+    }
+  }
+}
+
+function checkWaveClear(){
+  if(S.phase!=='playing') return;
+  if(S.asteroids.length===0){
+    if(S.wave>=TOTAL_WAVES){
+      S.score += 150;
+      endGame('win','成功清空三波隕石帶！');
+    } else {
+      S.wave += 1;
+      S.asteroids = buildWave(S.rng, S.wave);
+      flash('第 '+S.wave+' 波隕石帶來襲！', 'good');
+    }
+  }
+}
+
+function loseLife(){
+  if(S.invuln>0) return;
+  S.lives -= 1;
+  flash('💥 太空船受損！', 'bad');
+  sfxHit();
+  if(S.lives<=0){
+    endGame('lose','太空船被隕石擊毀！');
+  } else {
+    S.ship.x=FIELD_W/2; S.ship.y=FIELD_H/2; S.ship.vx=0; S.ship.vy=0;
+    S.invuln=INVULN_TIME;
+  }
+}
+
+function updateShip(dt){
+  S.ship.x = wrap(S.ship.x + S.ship.vx*dt, FIELD_W);
+  S.ship.y = wrap(S.ship.y + S.ship.vy*dt, FIELD_H);
+  S.ship.vx *= DRAG; S.ship.vy *= DRAG;
+  if(S.fireCooldown>0) S.fireCooldown -= dt;
+  if(S.invuln>0) S.invuln -= dt;
+}
+
+function updateBullets(dt){
+  for(var i=S.bullets.length-1;i>=0;i--){
+    var b=S.bullets[i];
+    b.x = wrap(b.x + b.vx*dt, FIELD_W);
+    b.y = wrap(b.y + b.vy*dt, FIELD_H);
+    b.life -= dt;
+    if(b.life<=0){ S.bullets.splice(i,1); continue; }
+    var hit=false;
+    for(var j=0;j<S.asteroids.length;j++){
+      var a=S.asteroids[j];
+      var r=AST_RADIUS[a.size];
+      if(Math.hypot(b.x-a.x,b.y-a.y) < r+2){
+        breakAsteroid(a,j);
+        S.bullets.splice(i,1);
+        hit=true;
+        break;
+      }
+    }
+    if(hit){ checkWaveClear(); if(S.phase!=='playing') return; continue; }
+    if(S.ufo && Math.hypot(b.x-(S.ufo.x+14), b.y-(S.ufo.y+8)) < 16){
+      S.score += 200;
+      flash('UFO 擊落 +200', 'good');
+      sfxUfo();
+      S.ufo=null;
+      S.bullets.splice(i,1);
+    }
+  }
+}
+
+function updateAsteroids(dt){
+  S.asteroids.forEach(function(a){
+    a.x = wrap(a.x + a.vx*dt, FIELD_W);
+    a.y = wrap(a.y + a.vy*dt, FIELD_H);
+    a.rot += dt*20;
+  });
+  if(S.invuln<=0){
+    for(var i=0;i<S.asteroids.length;i++){
+      var a=S.asteroids[i];
+      var r=AST_RADIUS[a.size];
+      if(Math.hypot(S.ship.x-a.x, S.ship.y-a.y) < r+SHIP_R*0.7){
+        loseLife();
+        return;
+      }
+    }
+  }
+}
+
+function updateUfo(dt){
+  if(S.ufo){
+    S.ufo.x += S.ufo.dir*40*dt;
+    S.ufo.fireAcc -= dt;
+    if(S.ufo.fireAcc<=0){
+      S.ufo.fireAcc = 1.0+S.rng()*0.8;
+      var dx=S.ship.x-S.ufo.x, dy=S.ship.y-S.ufo.y;
+      var d=Math.hypot(dx,dy)||1;
+      S.ufoBullets.push({ x:S.ufo.x+14, y:S.ufo.y+8, vx:dx/d*110, vy:dy/d*110 });
+    }
+    if(S.ufo.x<-30 || S.ufo.x>FIELD_W+30){ S.ufo=null; }
+  } else {
+    S.ufoAcc += dt;
+    if(S.ufoAcc>16){
+      S.ufoAcc=0;
+      var dir = S.rng()<0.5?1:-1;
+      S.ufo={ x: dir>0?-20:FIELD_W+20, y: 20+S.rng()*(FIELD_H-60), dir:dir, fireAcc:1.0 };
+    }
+  }
+  for(var i=S.ufoBullets.length-1;i>=0;i--){
+    var b=S.ufoBullets[i];
+    b.x += b.vx*dt; b.y += b.vy*dt;
+    if(b.x<0||b.x>FIELD_W||b.y<0||b.y>FIELD_H){ S.ufoBullets.splice(i,1); continue; }
+    if(S.invuln<=0 && Math.hypot(b.x-S.ship.x,b.y-S.ship.y) < SHIP_R+3){
+      S.ufoBullets.splice(i,1);
+      loseLife();
+      if(S.phase!=='playing') return;
+    }
+  }
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing') return;
+  updateShip(dt);
+  updateBullets(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  updateAsteroids(dt);
+  if(S.phase!=='playing'){ renderAll(); return; }
+  updateUfo(dt);
+  renderAll();
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  var titleMap={win:'🎉 清空成功！', lose:'💥 太空船殘骸'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.lives>=3?3:(S.lives>=1?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　抵達第 '+S.wave+' 波　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnLeft').addEventListener('click', rotateLeft);
+$('btnRight').addEventListener('click', rotateRight);
+$('btnThrust').addEventListener('click', thrust);
+$('btnFire').addEventListener('click', shoot);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing') return;
+  if(e.key==='ArrowLeft') rotateLeft();
+  else if(e.key==='ArrowRight') rotateRight();
+  else if(e.key==='ArrowUp') thrust();
+  else if(e.key===' ') shoot();
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' && !S.manual) updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__AS = {
+  state:S,
+  start:function(){ startGame(); },
+  rotateLeft:function(){ rotateLeft(); },
+  rotateRight:function(){ rotateRight(); },
+  thrust:function(){ thrust(); },
+  shoot:function(){ shoot(); },
+  setManual:function(v){ S.manual=!!v; },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
