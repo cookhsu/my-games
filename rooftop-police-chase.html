@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  try{
+    var a=document.createElement('audio');
+    a.setAttribute('loop',''); a.setAttribute('playsinline',''); a.volume=0;
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(a);});
+    var unlocked=false;
+    function unlock(){
+      if(unlocked) return; unlocked=true;
+      a.play().catch(function(){});
+      if(window.__RP_AC && window.__RP_AC.state==='suspended'){ window.__RP_AC.resume().catch(function(){}); }
+    }
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ window.addEventListener(ev, unlock, {once:false, passive:true}); });
+  }catch(e){}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>警匪屋頂大追逐</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#140E24; --ink:#F2EEFF; --muted:#9488B8; --gold:#FFC83D; --red:#FF3B5C; --green:#5CE68C; --police-r:#FF3B3B; --police-b:#3B7CFF; --cyan:#4DE0F0; --purple:#8B5CF6; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:#000; height:100%; overflow:hidden; overscroll-behavior:none;}
+  body{ display:flex; align-items:center; justify-content:center; font-family:'Noto Sans TC','Fredoka',sans-serif;
+    color:var(--ink); min-height:100vh; min-height:100dvh;
+    background:radial-gradient(ellipse at 50% 0%, #241B3D 0%, #140E24 65%); }
+  .wrap{ position:relative; width:360px; height:640px; max-width:100vw; max-height:100vh; aspect-ratio:360/640; background:var(--bg); overflow:hidden; }
+  @media (max-width:360px), (max-height:640px){ .wrap{ width:100vw; height:100vh; height:100dvh; } }
+  .wrap.shake{ animation:shakeScreen .3s; }
+  @keyframes shakeScreen{ 0%,100%{ transform:translate(0,0); } 20%{ transform:translate(-6px,3px); } 40%{ transform:translate(6px,-3px); } 60%{ transform:translate(-4px,2px); } 80%{ transform:translate(4px,-2px); } }
+
+  .sirenOverlay{ position:absolute; inset:0; pointer-events:none; z-index:8; opacity:0; transition:opacity .3s; mix-blend-mode:screen; }
+  .sirenOverlay.on{ opacity:1; animation:sirenFlash 0.5s steps(2) infinite; }
+  @keyframes sirenFlash{ 0%,49%{ background:rgba(255,59,59,.22); } 50%,100%{ background:rgba(59,124,255,.22); } }
+
+  .topbar{ position:absolute; top:0; left:0; right:0; display:none; flex-direction:row; gap:6px;
+    padding:10px 56px 0 14px; z-index:6; }
+  .topbar.on{ display:flex; }
+  .topbar .pill{ background:rgba(20,14,36,.84); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; font-size:12px; white-space:nowrap; }
+  .topbar .pill b{ color:var(--gold); }
+
+  .menuBtn{ position:absolute; top:10px; right:14px; width:32px; height:32px; border-radius:50%;
+    background:rgba(20,14,36,.84); border:1px solid rgba(255,255,255,.14); color:var(--ink);
+    font-size:15px; display:none; align-items:center; justify-content:center; cursor:pointer; z-index:9; }
+  .menuBtn.on{ display:flex; }
+
+  .stage{ position:absolute; left:0; right:0; top:54px; bottom:0; display:none; flex-direction:column; align-items:center; gap:6px; z-index:3; }
+  .stage.on{ display:flex; }
+
+  .heatWrap{ width:300px; height:11px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .heatFill{ height:100%; background:linear-gradient(90deg,var(--green),var(--gold),var(--red)); transition:width .15s ease; }
+  .heatLabel{ font-size:10.5px; color:var(--muted); }
+
+  .track{ position:relative; width:300px; height:360px; border-radius:16px; overflow:hidden;
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px; }
+  .lane{ position:relative; overflow:hidden; border-left:2px dashed rgba(255,255,255,.2); }
+  .lane:first-child{ border-left:none; }
+
+  .obEl{ position:absolute; left:3px; right:3px; height:34px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:17px; }
+  .obEl.jumpType{ background:rgba(255,59,92,.65); border:1.5px solid #ff8a9f; }
+  .obEl.slideType{ background:rgba(139,92,246,.6); border:1.5px solid #c3a8fa; top:0!important; }
+
+  .runner{ position:absolute; bottom:18px; left:50%; transform:translateX(-50%); font-size:28px; z-index:3; transition:left .15s, transform .12s; }
+  .runner.jumping{ transform:translateX(-50%) translateY(-22px); }
+  .runner.sliding{ transform:translateX(-50%) scaleY(.6) translateY(6px); }
+
+  .qteOverlay{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(20,10,10,.55); z-index:5; gap:10px; }
+  .qteOverlay.on{ display:flex; }
+  .qtePrompt{ font-family:'Fredoka',sans-serif; font-size:20px; font-weight:700; color:var(--gold); text-shadow:0 2px 10px rgba(0,0,0,.6); text-align:center; padding:0 20px; }
+  .qteIcon{ font-size:44px; animation:qtePulse .4s ease-in-out infinite; }
+  @keyframes qtePulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.2); } }
+  .qteTimerWrap{ width:200px; height:9px; border-radius:999px; background:rgba(0,0,0,.4); overflow:hidden; }
+  .qteTimerBar{ height:100%; background:linear-gradient(90deg,var(--green),var(--gold),var(--red)); }
+
+  .comboTxt{ font-family:'Fredoka',sans-serif; font-size:13px; color:var(--gold); font-weight:600; min-height:18px; }
+
+  .ctrlGrid{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; width:300px; margin-top:2px; }
+  .cBtn{ font-family:'Fredoka',sans-serif; font-size:13px; font-weight:600; color:#140E24;
+    background:linear-gradient(135deg,var(--cyan),#9df0f7); border:none; padding:12px 2px; border-radius:12px;
+    cursor:pointer; box-shadow:0 5px 14px rgba(77,224,240,.28); }
+  .cBtn:active{ transform:scale(.92); }
+  .cBtn.jumpBtn{ background:linear-gradient(135deg,var(--gold),#ffe08a); }
+  .cBtn.slideBtn{ background:linear-gradient(135deg,var(--purple),#c3a8fa); }
+
+  .flashTxt{ position:absolute; left:20px; right:20px; top:230px; text-align:center; font-family:'Fredoka',sans-serif;
+    font-size:17px; font-weight:700; opacity:0; pointer-events:none; z-index:7; transition:opacity .2s, transform .25s;
+    transform:scale(.8); }
+  .flashTxt.show{ opacity:1; transform:scale(1); }
+  .flashTxt.good{ color:var(--green); text-shadow:0 2px 14px rgba(92,230,140,.6); }
+  .flashTxt.bad{ color:var(--red); text-shadow:0 2px 14px rgba(255,59,92,.6); }
+
+  .ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(8,6,16,.94); backdrop-filter:blur(6px); z-index:10; gap:12px; overflow-y:auto; }
+  .ov.hidden{ display:none; }
+  .ov h1{ font-family:'Fredoka',sans-serif; font-size:21px; margin:0; letter-spacing:1px; }
+  .ov h2{ font-family:'Fredoka',sans-serif; font-size:20px; margin:0; }
+  .ov p.sub{ margin:0; color:var(--muted); font-size:13px; line-height:1.7; max-width:290px; }
+  .ov .stat{ font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .ov .stat b{ color:var(--gold); font-size:17px; }
+  .stars{ font-size:30px; letter-spacing:4px; }
+  .btn{ font-family:'Fredoka',sans-serif; font-size:15px; font-weight:600; color:#140E24;
+    background:linear-gradient(135deg,var(--gold),#ffe08a); border:none; padding:12px 26px; border-radius:999px;
+    cursor:pointer; box-shadow:0 6px 18px rgba(255,200,61,.3); letter-spacing:.5px; }
+  .btn.alt{ background:rgba(255,255,255,.08); color:var(--ink); box-shadow:none; border:1px solid rgba(255,255,255,.18); }
+  .btn:active{ transform:scale(.96); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="sirenOverlay" id="sirenOverlay"></div>
+
+  <div class="topbar" id="topbar">
+    <div class="pill">📏 <b id="distTxt">0</b>/600</div>
+    <div class="pill">🚨 <b id="heatTxt">20</b>%</div>
+    <div class="pill">⭐ <b id="scoreTxt">0</b></div>
+  </div>
+  <div class="menuBtn" id="menuBtn">☰</div>
+  <div class="flashTxt" id="flashTxt"></div>
+
+  <div class="stage" id="stage">
+    <div class="heatLabel">🚨 警方逼近度（滿了就被捕！）</div>
+    <div class="heatWrap"><div class="heatFill" id="heatFill"></div></div>
+    <div class="track" id="track">
+      <div class="lane lane0" id="lane0"></div>
+      <div class="lane lane1" id="lane1"></div>
+      <div class="lane lane2" id="lane2"></div>
+      <div class="runner" id="runner">🏃</div>
+      <div class="qteOverlay" id="qteOverlay">
+        <div class="qteIcon" id="qteIcon">⚠️</div>
+        <div class="qtePrompt" id="qtePrompt">快翻越護欄！</div>
+        <div class="qteTimerWrap"><div class="qteTimerBar" id="qteTimerBar"></div></div>
+      </div>
+    </div>
+    <div class="comboTxt" id="comboTxt"></div>
+    <div class="ctrlGrid">
+      <button class="cBtn" id="btnLeft">◀左</button>
+      <button class="cBtn jumpBtn" id="btnJump">⬆跳</button>
+      <button class="cBtn slideBtn" id="btnSlide">⬇滑</button>
+      <button class="cBtn" id="btnRight">右▶</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <h1>🚔 警匪屋頂大追逐</h1>
+    <p class="sub">警車與直升機死咬不放！左右切換屋頂巷道、跳過路障、滑過橫樑，遇到緊急事件要快速反應完成特技動作，甩開警方逼近度，衝向自由！</p>
+    <div class="stat">最佳分數 <b id="bestTxt">-</b></div>
+    <div class="btnrow">
+      <button class="btn" id="btnStart">🚔 開始逃亡</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovWin">
+    <h2 id="winTitle">🏆 成功甩開警方！</h2>
+    <div class="stars" id="starsTxt">⭐⭐⭐</div>
+    <p class="sub" id="winDetail"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnRetryWin">再玩一次</button>
+      <button class="btn alt" id="btnMenuWin">返回選單</button>
+    </div>
+  </div>
+
+  <div class="ov hidden" id="ovPause">
+    <h2>已暫停</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnResume">繼續遊戲</button>
+      <button class="btn alt" id="btnMenu2">返回選單</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); window.__RP_AC=AC; }catch(e){} } return AC; }
+function playTone(freq,dur,type,vol,sweepTo){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,c.currentTime);
+    if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,c.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.15,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime+dur);
+  }catch(e){}
+}
+function sfxJump(){ playTone(460,0.05,'square',0.08,650); }
+function sfxSlide(){ playTone(380,0.06,'square',0.08,220); }
+function sfxHit(){ playTone(220,0.2,'sawtooth',0.14,90); }
+function sfxQteGood(){ playTone(700,0.08,'triangle',0.12); setTimeout(function(){playTone(950,0.09,'triangle',0.12);},80); }
+function sfxQteBad(){ playTone(180,0.28,'sawtooth',0.16,70); }
+function sfxWin(){ playTone(523,0.1,'triangle',0.15); setTimeout(function(){playTone(659,0.1,'triangle',0.15);},110); setTimeout(function(){playTone(784,0.1,'triangle',0.15);},220); setTimeout(function(){playTone(1047,0.22,'triangle',0.17);},330); }
+function sfxLose(){ playTone(300,0.3,'sawtooth',0.14,80); }
+
+function loadBest(){ try{ var v=localStorage.getItem('rp_best'); return v?parseInt(v,10):null; }catch(e){ return null; } }
+function saveBest(v){ try{ localStorage.setItem('rp_best', String(v)); }catch(e){} }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var FINISH_DISTANCE=600, BASE_SPEED=7.5, SPEED_RAMP=0.16, MAX_SPEED=19;
+var JUMP_DURATION=0.45, SLIDE_DURATION=0.45;
+var HEAT_MAX=100, HEAT_START=20, HEAT_OBSTACLE_HIT=12, HEAT_QTE_FAIL=28, HEAT_QTE_SUCCESS_BONUS=15, HEAT_DECAY=2.0;
+var QTE_WINDOW=1.3;
+var QTE_TYPES=[
+  { action:'jump', icon:'🚧', prompt:'快跳過倒下的路障！' },
+  { action:'slide', icon:'🚁', prompt:'直升機探照燈掃來，快滑下！' },
+  { action:'left', icon:'🚔', prompt:'警車逼近右側，快切左！' },
+  { action:'right', icon:'🚔', prompt:'警車逼近左側，快切右！' }
+];
+var SEED=91203;
+
+function genSchedule(){
+  var rng=mulberry32(SEED);
+  var obstacles=[], qtes=[];
+  var d=14;
+  while(d<FINISH_DISTANCE-15){
+    var type = rng()<0.5 ? 'jump' : 'slide';
+    obstacles.push({ distance:d, lane:Math.floor(rng()*3), type:type, resolved:false });
+    d += 12+rng()*10;
+  }
+  var qd=110;
+  var qi=0;
+  while(qd<FINISH_DISTANCE-20){
+    var qt=QTE_TYPES[qi%QTE_TYPES.length];
+    qtes.push({ distance:qd, action:qt.action, icon:qt.icon, prompt:qt.prompt, resolved:false });
+    qd += 95+rng()*35;
+    qi++;
+  }
+  return { obstacles:obstacles, qtes:qtes };
+}
+
+function S0(){
+  var sched=genSchedule();
+  return {
+    phase:'menu', // menu|playing|paused|win|qte
+    prePausePhase:null,
+    distance:0,
+    lane:1,
+    heat:HEAT_START,
+    score:0,
+    combo:0,
+    maxCombo:0,
+    jumpTimer:0,
+    slideTimer:0,
+    obstacles:sched.obstacles,
+    qtes:sched.qtes,
+    activeQte:null,
+    qteTimer:0,
+    best:loadBest()
+  };
+}
+var S=S0();
+
+function resetState(){
+  var fresh=S0();
+  fresh.best=S.best;
+  for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  for(var k2 in fresh){ if(Object.prototype.hasOwnProperty.call(fresh,k2)) S[k2]=fresh[k2]; }
+}
+
+function show(id){ $(id).classList.remove('hidden'); }
+function hide(id){ $(id).classList.add('hidden'); }
+
+function renderHUD(){
+  $('distTxt').textContent=String(Math.floor(S.distance));
+  $('heatTxt').textContent=String(Math.floor(S.heat));
+  $('scoreTxt').textContent=String(S.score);
+  $('heatFill').style.width=Math.max(0,Math.min(100,S.heat))+'%';
+  $('comboTxt').textContent = S.combo>1 ? ('🔥 '+S.combo+' 連續完美！') : '';
+  $('sirenOverlay').className='sirenOverlay'+(S.heat>=65?' on':'');
+}
+
+var VIEW_SPAN=55, LANE_H=360;
+
+function renderTrack(){
+  for(var i=0;i<3;i++){ $('lane'+i).innerHTML=''; }
+  S.obstacles.forEach(function(ob){
+    if(ob.resolved) return;
+    var rel=ob.distance-S.distance;
+    if(rel<-6 || rel>VIEW_SPAN) return;
+    var y = LANE_H - 55 - (rel/VIEW_SPAN)*(LANE_H-55);
+    var div=document.createElement('div');
+    div.className='obEl '+(ob.type==='jump'?'jumpType':'slideType');
+    div.style.top=y+'px';
+    div.textContent = ob.type==='jump' ? '🚧' : '🪵';
+    $('lane'+ob.lane).appendChild(div);
+  });
+}
+
+function renderRunner(){
+  var r=$('runner');
+  var leftPct=[16.6,50,83.3][S.lane];
+  r.style.left=leftPct+'%';
+  r.className='runner'+(S.jumpTimer>0?' jumping':'')+(S.slideTimer>0?' sliding':'');
+}
+
+function renderQte(){
+  var ov=$('qteOverlay');
+  if(S.activeQte){
+    ov.classList.add('on');
+    $('qteIcon').textContent=S.activeQte.icon;
+    $('qtePrompt').textContent=S.activeQte.prompt;
+    var pct=Math.max(0,(S.qteTimer/QTE_WINDOW))*100;
+    $('qteTimerBar').style.width=pct+'%';
+  } else {
+    ov.classList.remove('on');
+  }
+}
+
+function renderAll(){ renderHUD(); renderTrack(); renderRunner(); renderQte(); }
+
+function flash(msg, cls){
+  var el=$('flashTxt');
+  el.textContent=msg;
+  el.className='flashTxt show '+cls;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(function(){ el.classList.remove('show'); }, 800);
+}
+
+function shakeScreen(){
+  var w=$('wrap');
+  w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+}
+
+function moveLane(dir){
+  if(S.phase!=='playing' && S.phase!=='qte') return;
+  S.lane=Math.max(0,Math.min(2,S.lane+dir));
+  renderRunner();
+  if(S.phase==='qte' && S.activeQte){
+    checkQteAction(dir<0 ? 'left' : 'right');
+  }
+}
+
+function doJump(){
+  if(S.phase!=='playing' && S.phase!=='qte') return;
+  S.jumpTimer=JUMP_DURATION;
+  sfxJump();
+  renderRunner();
+  if(S.phase==='qte' && S.activeQte){
+    checkQteAction('jump');
+  }
+}
+
+function doSlide(){
+  if(S.phase!=='playing' && S.phase!=='qte') return;
+  S.slideTimer=SLIDE_DURATION;
+  sfxSlide();
+  renderRunner();
+  if(S.phase==='qte' && S.activeQte){
+    checkQteAction('slide');
+  }
+}
+
+function addHeat(amount, reason, cls){
+  S.heat = Math.max(0, Math.min(HEAT_MAX, S.heat+amount));
+  if(reason) flash(reason, cls||'bad');
+  if(S.heat>=HEAT_MAX){
+    endGame('lose','警方包圍了屋頂，當場被捕！');
+  }
+}
+
+function resolveObstacle(ob){
+  ob.resolved=true;
+  if(ob.lane!==S.lane) return;
+  var cleared = (ob.type==='jump' && S.jumpTimer>0) || (ob.type==='slide' && S.slideTimer>0);
+  if(!cleared){
+    S.combo=0;
+    sfxHit();
+    shakeScreen();
+    addHeat(HEAT_OBSTACLE_HIT, ob.type==='jump' ? '💥 撞上路障（應該要跳）' : '💥 撞上橫樑（應該要滑）', 'bad');
+  } else {
+    S.score += 5;
+    S.combo++;
+    if(S.combo>S.maxCombo) S.maxCombo=S.combo;
+  }
+}
+
+function startQte(q){
+  S.phase='qte';
+  S.activeQte=q;
+  S.qteTimer=QTE_WINDOW;
+  renderAll();
+}
+
+function checkQteAction(action){
+  if(!S.activeQte) return;
+  var correct = action===S.activeQte.action;
+  if(correct){
+    S.score += 40 + S.combo*3;
+    S.combo++;
+    if(S.combo>S.maxCombo) S.maxCombo=S.combo;
+    addHeat(-HEAT_QTE_SUCCESS_BONUS, '✅ 完美反應！甩開追兵！', 'good');
+    sfxQteGood();
+  } else {
+    S.combo=0;
+    sfxQteBad();
+    shakeScreen();
+    addHeat(HEAT_QTE_FAIL, '💥 反應錯誤，差點被抓！', 'bad');
+  }
+  S.activeQte=null;
+  S.qteTimer=0;
+  if(S.phase==='qte'){ S.phase='playing'; }
+  renderAll();
+}
+
+function qteTimeout(){
+  if(!S.activeQte) return;
+  S.combo=0;
+  sfxQteBad();
+  shakeScreen();
+  S.activeQte=null;
+  S.qteTimer=0;
+  if(S.phase==='qte'){ S.phase='playing'; }
+  addHeat(HEAT_QTE_FAIL, '💥 反應太慢，差點被抓！', 'bad');
+  renderAll();
+}
+
+function updateGame(dt){
+  if(S.phase!=='playing' && S.phase!=='qte') return;
+
+  if(S.phase==='qte'){
+    S.qteTimer -= dt;
+    if(S.qteTimer<=0){
+      qteTimeout();
+    }
+    renderQte();
+    return;
+  }
+
+  var speed=Math.min(MAX_SPEED, BASE_SPEED + (S.distance/FINISH_DISTANCE)*(MAX_SPEED-BASE_SPEED));
+  S.distance += speed*dt;
+  S.heat = Math.max(HEAT_START*0.3, S.heat - HEAT_DECAY*dt);
+
+  if(S.jumpTimer>0){ S.jumpTimer -= dt; if(S.jumpTimer<0) S.jumpTimer=0; }
+  if(S.slideTimer>0){ S.slideTimer -= dt; if(S.slideTimer<0) S.slideTimer=0; }
+
+  S.obstacles.forEach(function(ob){ if(!ob.resolved && S.distance>=ob.distance) resolveObstacle(ob); });
+
+  if(S.phase==='playing'){
+    S.qtes.forEach(function(q){
+      if(!q.resolved && S.distance>=q.distance){
+        q.resolved=true;
+        startQte(q);
+      }
+    });
+  }
+
+  renderAll();
+
+  if(S.phase!=='playing') return;
+  if(S.distance>=FINISH_DISTANCE){
+    S.score += Math.floor((HEAT_MAX-S.heat)*2);
+    endGame('win','成功甩開警方，消失在夜色中！');
+  }
+}
+
+function endGame(result, detail){
+  S.phase='win';
+  S.activeQte=null;
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('sirenOverlay').classList.remove('on');
+  var titleMap={win:'🏆 成功甩開警方！', lose:'🚔 當場被捕'};
+  $('winTitle').textContent=titleMap[result];
+  var finalScore=S.score;
+  var isNew = S.best===null || finalScore>S.best;
+  if(isNew){ S.best=finalScore; saveBest(finalScore); }
+  var stars = result==='win' ? (S.maxCombo>=12?3:(S.maxCombo>=5?2:1)) : 1;
+  $('starsTxt').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('winDetail').textContent=detail+'　最高連擊 '+S.maxCombo+'　總分 '+finalScore+(isNew?'　🎉創下最佳紀錄！':'');
+  if(result==='win') sfxWin(); else sfxLose();
+  show('ovWin');
+}
+
+function startGame(){
+  hide('ovMenu'); hide('ovWin'); hide('ovPause');
+  resetState();
+  S.phase='playing';
+  $('topbar').classList.add('on'); $('menuBtn').classList.add('on'); $('stage').classList.add('on');
+  renderAll();
+}
+
+$('btnStart').addEventListener('click', startGame);
+$('btnLeft').addEventListener('click', function(){ moveLane(-1); });
+$('btnRight').addEventListener('click', function(){ moveLane(1); });
+$('btnJump').addEventListener('click', doJump);
+$('btnSlide').addEventListener('click', doSlide);
+$('btnRetryWin').addEventListener('click', startGame);
+$('btnMenuWin').addEventListener('click', backToMenu);
+$('btnMenu2').addEventListener('click', function(){ hide('ovPause'); backToMenu(); });
+$('btnResume').addEventListener('click', function(){
+  if(S.phase==='paused'){ hide('ovPause'); S.phase=S.prePausePhase||'playing'; }
+});
+$('menuBtn').addEventListener('click', function(){
+  if(S.phase!=='playing' && S.phase!=='qte') return;
+  S.prePausePhase=S.phase;
+  S.phase='paused';
+  show('ovPause');
+});
+document.addEventListener('keydown', function(e){
+  if(S.phase!=='playing' && S.phase!=='qte') return;
+  if(e.key==='ArrowLeft') moveLane(-1);
+  else if(e.key==='ArrowRight') moveLane(1);
+  else if(e.key==='ArrowUp'||e.key===' ') doJump();
+  else if(e.key==='ArrowDown') doSlide();
+});
+
+function backToMenu(){
+  hide('ovWin'); hide('ovPause');
+  S.phase='menu';
+  $('topbar').classList.remove('on'); $('menuBtn').classList.remove('on'); $('stage').classList.remove('on');
+  $('sirenOverlay').classList.remove('on');
+  $('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+  show('ovMenu');
+}
+$('bestTxt').textContent = S.best!==null ? String(S.best) : '-';
+
+var lastTs=0;
+function loop(ts){
+  var dtRaw=(ts-lastTs)/1000;
+  lastTs=ts;
+  var dt=Math.min(0.05, isNaN(dtRaw)?0:dtRaw);
+  if(S.phase==='playing' || S.phase==='qte') updateGame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.__RP = {
+  state:S,
+  start:function(){ startGame(); },
+  moveLane:function(dir){ moveLane(dir); },
+  jump:function(){ doJump(); },
+  slide:function(){ doSlide(); },
+  qteAction:function(action){ checkQteAction(action); },
+  advance:function(seconds){
+    var steps=Math.ceil(seconds/0.05);
+    for(var i=0;i<steps;i++){ if(S.phase==='playing' || S.phase==='qte') updateGame(0.05); }
+  },
+  forceEnd:function(result){ endGame(result||'win','測試結束'); },
+  isGameOver:function(){ return S.phase==='win'; }
+};
+</script>
+</body>
+</html>
