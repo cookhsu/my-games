@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>終極反應秀</title>
+<style>
+  :root{
+    --bg1:#0a0614; --bg2:#1c0e34; --accent:#ff3d7a; --accent2:#4adfff; --accent3:#ffd23d;
+    --good:#4affa0; --bad:#ff5c5c; --fg:#fbf6ff; --muted:#b2a0e0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg1);overflow:hidden;font-family:'Segoe UI',"PingFang TC","Microsoft JhengHei",sans-serif;}
+  #app{
+    position:fixed;inset:0;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,61,122,0.22), transparent 55%),
+      radial-gradient(circle at 80% 20%, rgba(74,223,255,0.18), transparent 55%),
+      radial-gradient(circle at 50% 95%, rgba(255,210,61,0.14), transparent 60%),
+      linear-gradient(165deg, var(--bg1), var(--bg2));
+    color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    user-select:none;
+  }
+  .hud{
+    position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:center; padding:14px 16px; font-size:14px; color:var(--muted); z-index:7;
+  }
+  .hud b{color:var(--fg); font-weight:700;}
+  .hud .lives{color:var(--bad); letter-spacing:2px;}
+  #menuBtn{
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:var(--fg);
+    border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer;
+  }
+  .screen{
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; width:100%; max-width:420px; z-index:5;
+  }
+  .screen.show{display:flex;}
+  .title{
+    font-size:30px; font-weight:900; letter-spacing:3px; margin:0 0 6px;
+    background:linear-gradient(90deg,var(--accent),var(--accent3),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 30px rgba(255,61,122,0.25);
+  }
+  .sub{color:var(--muted); font-size:14px; margin-bottom:22px; line-height:1.7;}
+  .legend{ display:flex; gap:18px; justify-content:center; margin-bottom:20px; font-size:13px; color:var(--muted); }
+  .legend div{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .legend span.ic{ font-size:26px; }
+  .btn{
+    background:linear-gradient(135deg,var(--accent),#9e1f55); color:#fff; border:none;
+    padding:15px 40px; border-radius:30px; font-size:18px; font-weight:800; cursor:pointer;
+    box-shadow:0 10px 28px rgba(255,61,122,0.4); margin-top:8px;
+  }
+  #playArea{display:none; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; position:relative;}
+  #playArea.show{display:flex;}
+  .waveBadge{
+    position:fixed; top:40px; left:50%; transform:translateX(-50%); font-size:12px;
+    color:var(--muted); letter-spacing:3px; z-index:7; font-weight:700;
+  }
+  #progLbl{
+    margin-top:72px; font-size:13px; color:var(--muted); letter-spacing:1px;
+  }
+  #timeBarWrap{
+    width:72vw; max-width:280px; height:6px; border-radius:4px; background:rgba(255,255,255,0.1);
+    overflow:hidden; margin:10px 0 26px;
+  }
+  #timeBar{ height:100%; width:100%; background:linear-gradient(90deg,var(--accent),var(--accent3),var(--accent2)); transition:width .05s linear; }
+
+  #cueZone{
+    width:150px; height:150px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:74px; margin-bottom:14px; position:relative; transition:transform .1s ease;
+  }
+  #cueZone.go{ background:radial-gradient(circle, rgba(74,223,255,0.35), transparent 70%); box-shadow:0 0 50px rgba(74,223,255,0.5); }
+  #cueZone.hold{ background:radial-gradient(circle, rgba(255,210,61,0.35), transparent 70%); box-shadow:0 0 50px rgba(255,210,61,0.5); }
+  #cueZone.avoid{ background:radial-gradient(circle, rgba(255,61,122,0.35), transparent 70%); box-shadow:0 0 50px rgba(255,61,122,0.5); }
+  #cueZone.pressed{ transform:scale(0.9); }
+
+  #feedbackLbl{ min-height:28px; font-size:17px; font-weight:800; margin-bottom:16px; }
+  #feedbackLbl.good{ color:var(--good); }
+  #feedbackLbl.bad{ color:var(--bad); }
+
+  #actionBtn{
+    width:170px; height:64px; border-radius:34px; background:rgba(255,255,255,0.08);
+    border:3px solid rgba(255,255,255,0.22); color:var(--fg); font-size:17px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; letter-spacing:2px;
+  }
+  #actionBtn.down{ background:rgba(255,255,255,0.25); border-color:var(--fg); transform:scale(0.95); }
+
+  .rowBtns{ display:flex; gap:12px; }
+  #finalStats{ font-size:16px; margin:10px 0 22px; color:var(--fg); line-height:1.9; }
+  #finalStats b{ color:var(--accent3); }
+
+  #confettiLayer{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:3; }
+  .confetti{
+    position:absolute; top:-20px; width:10px; height:16px; opacity:0.9;
+    animation: confFall linear forwards;
+  }
+  @keyframes confFall{
+    0%{ transform:translateY(0) rotate(0deg); opacity:1; }
+    100%{ transform:translateY(110vh) rotate(540deg); opacity:0.3; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hud" id="hudBar" style="display:none;">
+    <div>第 <b id="hudWave">1</b>/3 輪</div>
+    <div class="lives" id="hudLives">❤❤❤</div>
+    <button id="menuBtn">暫停</button>
+  </div>
+
+  <div class="screen show" id="screenMenu">
+    <div class="title">終極反應秀</div>
+    <div class="sub">三種訊號、三種完全不同的反應方式，全部混在一起隨機出現！<br>看清楚再動作，考驗你最極限的反應力！</div>
+    <div class="legend">
+      <div><span class="ic">⬆</span>快速點一下</div>
+      <div><span class="ic">🛑</span>按住不放</div>
+      <div><span class="ic">❌</span>千萬別按</div>
+    </div>
+    <button class="btn" id="btnStart">開始終極挑戰</button>
+  </div>
+
+  <div class="screen" id="screenPaused">
+    <div class="title" style="font-size:24px;">已暫停</div>
+    <button class="btn" id="btnResume">繼續遊戲</button>
+  </div>
+
+  <div class="screen" id="screenWin">
+    <div class="title" id="winTitle" style="font-size:26px;">🏆 終極反應王者！</div>
+    <div id="finalStats"></div>
+    <div class="rowBtns">
+      <button class="btn" id="btnRetry">再玩一次</button>
+    </div>
+  </div>
+
+  <div id="playArea">
+    <div class="waveBadge" id="waveBadge">WAVE 1</div>
+    <div id="progLbl">第 1/10 題</div>
+    <div id="timeBarWrap"><div id="timeBar"></div></div>
+    <div id="cueZone"></div>
+    <div id="feedbackLbl"></div>
+    <div id="actionBtn">按住 / 點擊</div>
+  </div>
+
+  <div id="confettiLayer"></div>
+
+</div>
+<script>
+(function(){
+  'use strict';
+  const SEED = 20260517;
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  let rng = mulberry32(SEED);
+
+  const CUE_TYPES = ['go','hold','avoid'];
+  const CUE_ICON = { go:'⬆', hold:'🛑', avoid:'❌' };
+  const TOTAL_WAVES = 3;
+  const LIVES_START = 3;
+  const PASS_RATIO = 0.7;
+  const FEEDBACK_DUR = 0.35;
+  const TAP_MAX = 0.32;
+  const HOLD_RATIO = 0.6;
+
+  function trialsForWave(w){ return [10,14,18][w-1]; }
+  function durationForWave(w){ return [1.15,0.9,0.68][w-1]; }
+
+  const S = {
+    phase:'menu', subPhase:'trial', wave:1, lives:LIVES_START,
+    trialIndex:0, trialsTotal:0, correctCount:0,
+    cueType:'go', duration:1, elapsedInWindow:0,
+    isDown:false, pressedDuringWindow:false, totalPressTime:0,
+    feedbackTimer:0, feedbackGood:false,
+    bestScore:0, totalCorrect:0,
+    confettiSpawned:false,
+    manual:false, _runSeedOffset:0
+  };
+  try{ S.bestScore = parseInt(localStorage.getItem('ur_best')||'0',10) || 0; }catch(e){}
+
+  const el = {
+    hudBar: document.getElementById('hudBar'),
+    hudWave: document.getElementById('hudWave'),
+    hudLives: document.getElementById('hudLives'),
+    menuBtn: document.getElementById('menuBtn'),
+    screenMenu: document.getElementById('screenMenu'),
+    screenPaused: document.getElementById('screenPaused'),
+    screenWin: document.getElementById('screenWin'),
+    btnStart: document.getElementById('btnStart'),
+    btnResume: document.getElementById('btnResume'),
+    btnRetry: document.getElementById('btnRetry'),
+    winTitle: document.getElementById('winTitle'),
+    finalStats: document.getElementById('finalStats'),
+    playArea: document.getElementById('playArea'),
+    waveBadge: document.getElementById('waveBadge'),
+    progLbl: document.getElementById('progLbl'),
+    timeBar: document.getElementById('timeBar'),
+    cueZone: document.getElementById('cueZone'),
+    feedbackLbl: document.getElementById('feedbackLbl'),
+    actionBtn: document.getElementById('actionBtn'),
+    confettiLayer: document.getElementById('confettiLayer')
+  };
+
+  function generateTrial(){
+    S.cueType = CUE_TYPES[Math.floor(rng()*3)];
+    S.duration = durationForWave(S.wave);
+    S.elapsedInWindow = 0;
+    S.isDown = false;
+    S.pressedDuringWindow = false;
+    S.totalPressTime = 0;
+    S.subPhase = 'trial';
+  }
+
+  function newWaveRound(){
+    S.trialIndex = 0;
+    S.correctCount = 0;
+    S.trialsTotal = trialsForWave(S.wave);
+    generateTrial();
+  }
+
+  function start(){
+    rng = mulberry32(SEED + S._runSeedOffset);
+    S._runSeedOffset += 1;
+    S.phase = 'playing';
+    S.wave = 1;
+    S.lives = LIVES_START;
+    S.totalCorrect = 0;
+    S.confettiSpawned = false;
+    el.confettiLayer.innerHTML = '';
+    newWaveRound();
+    renderAll();
+  }
+
+  function resolveTrial(success){
+    S.subPhase = 'feedback';
+    S.feedbackGood = success;
+    S.feedbackTimer = FEEDBACK_DUR;
+    S.trialIndex += 1;
+    if (success){ S.correctCount += 1; S.totalCorrect += 1; }
+  }
+
+  function finalizeTrial(){
+    if (S.subPhase !== 'trial') return;
+    const heldAtEnd = S.isDown;
+    let success;
+    if (S.cueType === 'go'){
+      success = S.pressedDuringWindow && !heldAtEnd && S.totalPressTime <= TAP_MAX;
+    } else if (S.cueType === 'hold'){
+      success = heldAtEnd && S.totalPressTime >= S.duration * HOLD_RATIO;
+    } else {
+      success = !S.pressedDuringWindow;
+    }
+    resolveTrial(success);
+  }
+
+  function pressDown(){
+    if (S.phase !== 'playing' || S.subPhase !== 'trial') return;
+    if (S.isDown) return;
+    S.isDown = true;
+    S.pressedDuringWindow = true;
+    if (S.cueType === 'avoid'){
+      finalizeTrial();
+    }
+    renderAll();
+  }
+  function pressUp(){
+    if (S.phase !== 'playing') return;
+    S.isDown = false;
+    renderAll();
+  }
+
+  function finishWin(won){
+    try{
+      if (S.totalCorrect > S.bestScore){
+        S.bestScore = S.totalCorrect;
+        localStorage.setItem('ur_best', String(S.bestScore));
+      }
+    }catch(e){}
+    S.phase = 'win';
+    S.won = won;
+  }
+
+  function advanceAfterFeedback(){
+    if (S.trialIndex >= S.trialsTotal){
+      const ratio = S.trialsTotal ? (S.correctCount / S.trialsTotal) : 0;
+      if (ratio >= PASS_RATIO){
+        S.wave += 1;
+        if (S.wave > TOTAL_WAVES){ finishWin(true); return; }
+        newWaveRound();
+      } else {
+        S.lives -= 1;
+        if (S.lives <= 0){ finishWin(false); return; }
+        newWaveRound();
+      }
+    } else {
+      generateTrial();
+    }
+  }
+
+  function updateGame(dt){
+    if (S.phase !== 'playing') return;
+    if (S.subPhase === 'trial'){
+      S.elapsedInWindow += dt;
+      if (S.isDown){ S.totalPressTime += dt; }
+      if (S.elapsedInWindow >= S.duration){
+        finalizeTrial();
+      }
+    } else if (S.subPhase === 'feedback'){
+      S.feedbackTimer -= dt;
+      if (S.feedbackTimer <= 0){
+        advanceAfterFeedback();
+      }
+    }
+  }
+
+  function spawnConfetti(){
+    if (S.confettiSpawned) return;
+    S.confettiSpawned = true;
+    const colors = ['#ff3d7a','#4adfff','#ffd23d','#4affa0','#c45cff'];
+    el.confettiLayer.innerHTML = '';
+    for (let i=0;i<48;i++){
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = (Math.random()*100) + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (1.8 + Math.random()*1.6) + 's';
+      c.style.animationDelay = (Math.random()*0.6) + 's';
+      c.style.width = (6+Math.random()*6) + 'px';
+      c.style.height = (10+Math.random()*8) + 'px';
+      el.confettiLayer.appendChild(c);
+    }
+  }
+
+  function renderAll(){
+    el.screenMenu.classList.toggle('show', S.phase==='menu');
+    el.screenPaused.classList.toggle('show', S.phase==='paused');
+    el.screenWin.classList.toggle('show', S.phase==='win');
+    el.playArea.classList.toggle('show', S.phase==='playing' || S.phase==='paused');
+    el.hudBar.style.display = (S.phase==='playing'||S.phase==='paused') ? 'flex' : 'none';
+
+    if (S.phase === 'win'){
+      if (S.won){
+        el.winTitle.textContent = '🏆 終極反應王者！';
+        spawnConfetti();
+      } else {
+        el.winTitle.textContent = '挑戰中斷...';
+        el.confettiLayer.innerHTML = '';
+        S.confettiSpawned = false;
+      }
+      el.finalStats.innerHTML = `累積答對 <b>${S.totalCorrect}</b> 題　最佳紀錄 <b>${S.bestScore}</b> 題`;
+    }
+
+    if (S.phase !== 'playing' && S.phase !== 'paused') return;
+
+    el.hudWave.textContent = String(S.wave);
+    el.hudLives.textContent = '❤'.repeat(Math.max(0,S.lives)) + '🖤'.repeat(Math.max(0, LIVES_START - Math.max(0,S.lives)));
+    el.waveBadge.textContent = 'WAVE ' + S.wave;
+    el.progLbl.textContent = `第 ${Math.min(S.trialIndex+1, S.trialsTotal)}/${S.trialsTotal} 題`;
+
+    const pct = S.duration > 0 ? Math.max(0, Math.min(1, 1 - (S.elapsedInWindow/S.duration))) : 0;
+    el.timeBar.style.width = (pct*100) + '%';
+
+    el.cueZone.textContent = CUE_ICON[S.cueType];
+    el.cueZone.className = S.cueType + (S.isDown ? ' pressed' : '');
+
+    if (S.subPhase === 'feedback'){
+      el.feedbackLbl.textContent = S.feedbackGood ? '✓ 完美反應！' : '✗ 失誤';
+      el.feedbackLbl.className = S.feedbackGood ? 'good' : 'bad';
+    } else {
+      el.feedbackLbl.textContent = '';
+      el.feedbackLbl.className = '';
+    }
+
+    el.actionBtn.classList.toggle('down', S.isDown);
+  }
+
+  function setManual(v){ S.manual = !!v; }
+  function advance(seconds){
+    const steps = Math.ceil(seconds/0.05);
+    for (let i=0;i<steps;i++){ updateGame(0.05); }
+    renderAll();
+  }
+  function forceEnd(result){
+    S.phase = 'win';
+    S.won = (result === 'win');
+    renderAll();
+  }
+  function isGameOver(){ return S.phase === 'win'; }
+
+  el.btnStart.addEventListener('click', ()=>{ start(); });
+  el.btnRetry.addEventListener('click', ()=>{ start(); });
+  el.menuBtn.addEventListener('click', ()=>{
+    if (S.phase === 'playing'){ S.isDown=false; S.phase = 'paused'; renderAll(); }
+  });
+  el.btnResume.addEventListener('click', ()=>{
+    if (S.phase === 'paused'){ S.phase = 'playing'; renderAll(); }
+  });
+  el.actionBtn.addEventListener('pointerdown', ()=>{ pressDown(); });
+  document.addEventListener('pointerup', ()=>{ pressUp(); });
+  document.addEventListener('pointercancel', ()=>{ pressUp(); });
+  document.addEventListener('keydown', (e)=>{
+    if (e.code === 'Space'){ pressDown(); }
+  });
+  document.addEventListener('keyup', (e)=>{
+    if (e.code === 'Space'){ pressUp(); }
+  });
+
+  let lastT = performance.now();
+  function loop(t){
+    const dt = Math.min(0.1, (t-lastT)/1000);
+    lastT = t;
+    if (S.phase === 'playing' && !S.manual){
+      updateGame(dt);
+      renderAll();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  renderAll();
+
+  window.__UR = { state:S, start, pressDown, pressUp, setManual, advance, forceEnd, isGameOver };
+})();
+</script>
+</body>
+</html>
