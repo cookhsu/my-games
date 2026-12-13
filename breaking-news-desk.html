@@ -123,17 +123,26 @@ body{
 .hintlog .h.neutral{color:var(--ink-soft)}
 
 .actions{display:flex;flex-direction:column;gap:10px}
-.tonerow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-@media (max-width:520px){.tonerow{grid-template-columns:1fr}}
-.tonebtn{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;
-  text-align:left;color:var(--ink);min-width:0}
-.tonebtn:hover{border-color:var(--amber)}
-.tonebtn .t{font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px}
-.tonebtn .d{font-size:11px;color:var(--ink-mute);margin-top:4px;line-height:1.5}
-.tonebtn.sensational .t{color:var(--red)}
-.tonebtn.measured .t{color:var(--blue)}
-.tonebtn.cautious .t{color:var(--green)}
-.skiprow{display:flex;justify-content:flex-end}
+.headlinebox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.headlinebox label{display:block;font-size:11px;color:var(--ink-mute);font-family:'Oswald';text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:6px}
+.headlinebox textarea{width:100%;resize:none;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  border-radius:9px;padding:9px 11px;font:inherit;font-size:14px;font-weight:700;min-height:56px;box-sizing:border-box}
+.headlinebox textarea:focus{outline:none;border-color:var(--amber)}
+.styleread{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.styleread .pill{font-family:'Oswald';font-size:11px;font-weight:700;letter-spacing:.04em;padding:4px 10px;
+  border-radius:999px;border:1px solid var(--line);background:var(--panel);flex:none}
+.styleread .pill.cautious{color:var(--green);border-color:rgba(62,207,142,.4)}
+.styleread .pill.measured{color:var(--blue);border-color:rgba(78,161,255,.4)}
+.styleread .pill.sensational{color:var(--red);border-color:rgba(226,36,47,.4)}
+.styleread .gauge{flex:1;min-width:110px;height:6px;border-radius:4px;
+  background:linear-gradient(90deg,var(--green),var(--blue),var(--red));position:relative}
+.styleread .gauge i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;
+  border:2px solid var(--panel2);transform:translateX(-50%);transition:left .25s ease}
+.publishrow{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:2px;flex-wrap:wrap}
+.btnpublish{background:linear-gradient(145deg,var(--amber),#c98c1e);color:#1b1a16;border:none;border-radius:10px;
+  padding:10px 22px;font-weight:800;font-size:13px;cursor:pointer}
+.btnpublish:disabled{opacity:.4;cursor:default}
 .skipbtn{background:none;border:1px solid var(--line);color:var(--ink-mute);border-radius:10px;padding:8px 16px;
   font-size:12px;cursor:pointer}
 .skipbtn:hover{color:var(--ink);border-color:var(--ink-mute)}
@@ -199,11 +208,11 @@ body{
     <!-- start screen -->
     <div id="screenStart" class="start">
       <h1>歡迎來到即時新聞編輯台</h1>
-      <p class="lede">你是深夜班的即時新聞編輯。線報一則接一則湧入，時間有限、對手虎視眈眈——查證要花時間，但亂下標會砸了招牌。撐過這一班，看看你的信譽與流量能留下多少。</p>
+      <p class="lede">你是深夜班的即時新聞編輯。線報一則接一則湧入，時間有限、對手虎視眈眈——查證要花時間，但標題是你自己下的，用字遣詞會被即時判讀成聳動或保守。撐過這一班，看看你的信譽與流量能留下多少。</p>
       <div class="rules">
         <div class="card"><div class="ic">⏱️</div><div class="t">倒數計時</div><div class="d">每則快訊都有時限，時間到自動視為「來不及處理」。</div></div>
         <div class="card"><div class="ic">🔍</div><div class="t">查證來源</div><div class="d">點擊消息來源可以得到線索，但會消耗寶貴的時間。</div></div>
-        <div class="card"><div class="ic">✍️</div><div class="t">選擇標題風格</div><div class="d">聳動／正常／保守，風險與流量各不相同。</div></div>
+        <div class="card"><div class="ic">✍️</div><div class="t">自己下標</div><div class="d">標題自己打，用字會被即時判定為聳動／正常／保守。</div></div>
         <div class="card"><div class="ic">📉</div><div class="t">信譽與流量</div><div class="d">信譽歸零會被總編輯請去喝咖啡，遊戲立即結束。</div></div>
       </div>
       <button class="cta" id="btnStart">開始輪班</button>
@@ -228,22 +237,17 @@ body{
       <div class="sources" id="sourcesWrap"></div>
       <div class="hintlog" id="hintLog"></div>
       <div class="actions">
-        <div class="tonerow">
-          <button class="tonebtn sensational" id="btnSensational">
-            <div class="t">⚡ 聳動下標</div>
-            <div class="d">點閱率最高，但若消息有誤，信譽重傷。</div>
-          </button>
-          <button class="tonebtn measured" id="btnMeasured">
-            <div class="t">📝 正常下標</div>
-            <div class="d">中規中矩，風險與回報都適中。</div>
-          </button>
-          <button class="tonebtn cautious" id="btnCautious">
-            <div class="t">🛡️ 保守下標</div>
-            <div class="d">加註「據傳／待證實」，點閱較少但較保本。</div>
-          </button>
+        <div class="headlinebox">
+          <label for="headlineInput">你的標題（自由編輯，最多 60 字）</label>
+          <textarea id="headlineInput" maxlength="60" rows="2"></textarea>
+          <div class="styleread">
+            <span class="pill measured" id="stylePill">📝 正常</span>
+            <div class="gauge"><i id="styleGauge" style="left:50%"></i></div>
+          </div>
         </div>
-        <div class="skiprow">
+        <div class="publishrow">
           <button class="skipbtn" id="btnSkip">暫不處理，交給下一則</button>
+          <button class="btnpublish" id="btnPublish">發布頭版 →</button>
         </div>
       </div>
     </div>
@@ -501,6 +505,8 @@ function nextStory(){
   qs('scoopFlag').classList.remove('show');
   qs('gutText').textContent = '你還沒開始查證，一切都還不確定。';
   qs('hintLog').innerHTML = '';
+  qs('headlineInput').value = st.core;
+  updateStyleReadout();
 
   var srcWrap = qs('sourcesWrap');
   srcWrap.innerHTML = '';
@@ -517,11 +523,6 @@ function nextStory(){
   state.timeTotal = timeLimit;
   updateClock();
   state.timer = setInterval(tick, 1000);
-
-  qs('btnSensational').onclick = function(){ publish('sensational'); };
-  qs('btnMeasured').onclick = function(){ publish('measured'); };
-  qs('btnCautious').onclick = function(){ publish('cautious'); };
-  qs('btnSkip').onclick = function(){ skipStory(); };
 }
 
 function tick(){
@@ -583,41 +584,72 @@ function verifySource(i, btn){
   qs('gutText').textContent = gut;
 }
 
-function toneMultipliers(tone){
-  if(tone==='sensational') return {credMult:1.4, trafficMult:1.6, label:'⚡ 聳動下標'};
-  if(tone==='cautious') return {credMult:0.5, trafficMult:0.6, label:'🛡️ 保守下標'};
-  return {credMult:1.0, trafficMult:1.0, label:'📝 正常下標'};
+var SENS_WORDS = ['驚爆','獨家','重磅','震驚','震惊','速報','瘋傳','炸鍋','不可思議','天啊','必看','駭人','恐怖',
+  '血淋淋','大公開','全面曝光','崩潰','失控','嚇壞','嚇到','超扯','誇張','轟動','內幕大公開'];
+var CAUTION_WORDS = ['據傳','傳出','疑似','尚待證實','據悉','消息指出','可能','未經證實','有待查證','初步',
+  '暫無法證實','傳聞','不排除','有待釐清'];
+var SENS_EMOJI = ['⚡','🚨','💥','🔥','😱'];
+
+function analyzeHeadline(text){
+  text = text || '';
+  var score = 0;
+  SENS_WORDS.forEach(function(w){ if(text.indexOf(w) !== -1) score += 2; });
+  CAUTION_WORDS.forEach(function(w){ if(text.indexOf(w) !== -1) score -= 2; });
+  var excl = (text.match(/[!！]/g)||[]).length;
+  score += Math.min(excl,3) * 1;
+  var ques = (text.match(/[?？]/g)||[]).length;
+  score -= Math.min(ques,2) * 1;
+  var emo = 0;
+  SENS_EMOJI.forEach(function(e){ emo += text.split(e).length - 1; });
+  score += Math.min(emo,3) * 1.5;
+
+  score = clamp(score, -6, 6);
+  var t = (score + 6) / 12;
+  var credMult = 0.5 + (1.4 - 0.5) * t;
+  var trafficMult = 0.6 + (1.6 - 0.6) * t;
+  var kind, label;
+  if(t < 0.35){ kind = 'cautious'; label = '🛡️ 保守'; }
+  else if(t > 0.65){ kind = 'sensational'; label = '⚡ 聳動'; }
+  else { kind = 'measured'; label = '📝 正常'; }
+  return {t:t, credMult:credMult, trafficMult:trafficMult, kind:kind, label:label};
 }
 
-function headlineFor(st, tone){
-  if(tone==='sensational') return '⚡獨家勁爆｜' + st.core + '！網友全炸鍋';
-  if(tone==='cautious') return '傳' + st.core + '，詳情待證實';
-  return st.core;
+function updateStyleReadout(){
+  var text = qs('headlineInput').value;
+  var a = analyzeHeadline(text);
+  var pill = qs('stylePill');
+  pill.textContent = a.label;
+  pill.className = 'pill ' + a.kind;
+  qs('styleGauge').style.left = (a.t * 100) + '%';
+  qs('btnPublish').disabled = !text.trim();
+  return a;
 }
 
-function publish(tone){
+function publish(){
+  var text = qs('headlineInput').value.trim();
+  if(!text) return;
   clearInterval(state.timer);
   var st = state.stories[state.idx];
-  var mult = toneMultipliers(tone);
+  var a = analyzeHeadline(text);
   var baseCred = 10, baseTraffic = 12;
   var credDelta, trafficDelta, note;
 
   if(st.truth){
-    credDelta = Math.round(baseCred * mult.credMult + (state.verifiedCount>0 ? 3 : 0));
-    trafficDelta = Math.round(baseTraffic * mult.trafficMult);
+    credDelta = Math.round(baseCred * a.credMult + (state.verifiedCount>0 ? 3 : 0));
+    trafficDelta = Math.round(baseTraffic * a.trafficMult);
     note = st.trueNote;
   } else {
-    credDelta = -Math.round(baseCred * mult.credMult);
+    credDelta = -Math.round(baseCred * a.credMult);
     if(state.verifiedCount>0) credDelta = Math.round(credDelta * 0.6);
-    trafficDelta = Math.round(baseTraffic * mult.trafficMult * 0.3);
+    trafficDelta = Math.round(baseTraffic * a.trafficMult * 0.3);
     note = st.falseNote;
   }
   if(state.scooped){
     trafficDelta = Math.round(trafficDelta * 0.5);
   }
 
-  if(tone==='sensational' && state.verifiedCount===0) state.recklessChoices++;
-  if(tone==='cautious' || state.verifiedCount>0) state.ethicalChoices++;
+  if(a.kind==='sensational' && state.verifiedCount===0) state.recklessChoices++;
+  if(a.kind==='cautious' || state.verifiedCount>0) state.ethicalChoices++;
 
   state.credibility = clamp(state.credibility + credDelta, 0, 100);
   state.traffic = Math.max(0, state.traffic + trafficDelta);
@@ -625,9 +657,9 @@ function publish(tone){
   renderMeters();
 
   showOutcome({
-    kicker: mult.label + '・已發布',
+    kicker: a.label + '下標・已發布',
     title: '頭版快報',
-    headline: headlineFor(st, tone),
+    headline: text,
     note: note + (state.scooped ? '（這則新聞被其他媒體搶先一步，獨家價值打了折扣。）' : ''),
     credDelta: credDelta,
     trafficDelta: trafficDelta
@@ -730,6 +762,9 @@ function endShift(fired){
 qs('btnStart').addEventListener('click', startShift);
 qs('btnReplay').addEventListener('click', startShift);
 qs('btnReplayHard').addEventListener('click', startShift);
+qs('btnPublish').addEventListener('click', publish);
+qs('btnSkip').addEventListener('click', skipStory);
+qs('headlineInput').addEventListener('input', updateStyleReadout);
 
 })();
 </script>
