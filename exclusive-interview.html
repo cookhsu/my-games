@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>獨家專訪</title>
+<meta name="claude:search" content="記者採訪模擬遊戲。玩家扮演跑線記者,對四則原創新聞案件的受訪者提問,用寒暄、直球、追問、同理、交叉質疑五種問法挖出已證實消息和傳聞,再到寫稿桌挑選要刊登的內容。畫面是深色新聞室風格的對話介面,帶信任度與提問次數計量表,最後依準確度、完整度與提問倫理給出總評等第。也可稱為新聞採訪遊戲、對話問答遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#0f1512; --bg2:#151d19; --panel:#1a2420; --panel2:#202c27;
+  --line:#2c3a34; --txt:#eef3ef; --sub:#9db2a8; --dim:#6b8078;
+  --amber:#e8a64c; --amber2:#f4c978; --teal:#3fb6a0; --teal2:#6fd8c3;
+  --red:#e2555a; --rumor:#8e8e5f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--txt);
+  font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+}
+img{max-width:100%}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:"Noto Sans TC",sans-serif; margin:0 0 .4em; text-wrap:balance}
+.mono{font-family:"Space Mono",monospace}
+.wrap{max-width:720px; margin:0 auto; padding:28px 0 60px}
+.btn{
+  appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--txt);
+  padding:12px 18px; border-radius:10px; font:600 14px "Noto Sans TC",sans-serif; cursor:pointer;
+  transition:.15s; min-width:0;
+}
+.btn:hover{border-color:var(--teal); transform:translateY(-1px)}
+.btn:disabled{opacity:.35; cursor:not-allowed; transform:none}
+.btn.primary{background:linear-gradient(135deg,var(--teal),#2a8c79); color:#06120f; border:none}
+.btn.amber{background:linear-gradient(135deg,var(--amber),#c9842e); color:#1a1208; border:none}
+.btn.ghost{background:transparent}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px}
+.tag{
+  display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em;
+  padding:3px 9px; border-radius:999px; background:var(--panel2); color:var(--sub); border:1px solid var(--line);
+}
+.pill{display:inline-flex; align-items:center; gap:5px; font:700 12px "Space Mono",monospace; padding:3px 10px; border-radius:999px}
+.pill.confirmed{background:rgba(63,182,160,.18); color:var(--teal2); border:1px solid rgba(63,182,160,.4)}
+.pill.rumor{background:rgba(142,142,95,.22); color:#d8d896; border:1px solid rgba(216,216,150,.35)}
+
+/* ---- start screen ---- */
+.hero{text-align:center; padding:18px 0 8px}
+.hero .kicker{color:var(--amber2); font:700 12px "Space Mono",monospace; letter-spacing:.12em; text-transform:uppercase}
+.hero h1{font-size:clamp(28px,7vw,40px); font-weight:900; margin-top:6px}
+.hero p{color:var(--sub); max-width:520px; margin:10px auto 0}
+.rules{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin:22px 0}
+.rules .card{font-size:13px}
+.rules .card b{display:block; color:var(--amber2); margin-bottom:4px}
+.center{display:flex; justify-content:center}
+
+/* ---- assignment intro ---- */
+.assign-head{display:flex; align-items:center; gap:12px; margin-bottom:14px}
+.assign-head .ic{font-size:30px}
+.assign-head .meta{color:var(--sub); font-size:12px}
+.source-list{display:grid; gap:10px; margin-top:16px}
+.source-row{display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--panel2)}
+.source-row .av{font-size:26px; width:42px; text-align:center}
+.source-row .info{flex:1; min-width:0}
+.source-row .info b{display:block}
+.source-row .info span{color:var(--sub); font-size:12px}
+.source-row .st{font:700 11px "Space Mono",monospace; color:var(--dim)}
+.source-row.done{opacity:.5}
+
+/* ---- interview screen ---- */
+.ivheader{display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap}
+.ivheader .av{font-size:34px}
+.ivheader .who b{display:block; font-size:16px}
+.ivheader .who span{color:var(--sub); font-size:12px}
+.meters{display:flex; gap:14px; margin-left:auto; flex-wrap:wrap}
+.meter{min-width:120px}
+.meter .lab{display:flex; justify-content:space-between; font:700 11px "Space Mono",monospace; color:var(--sub); margin-bottom:3px}
+.meter .bar{height:8px; border-radius:99px; background:var(--panel2); overflow:hidden; border:1px solid var(--line)}
+.meter .bar i{display:block; height:100%; border-radius:99px; transition:width .3s}
+.trustbar i{background:linear-gradient(90deg,var(--teal),var(--teal2))}
+.turnbar i{background:linear-gradient(90deg,var(--amber),var(--amber2))}
+
+.transcript{
+  height:300px; overflow-y:auto; border:1px solid var(--line); border-radius:12px; background:var(--bg2);
+  padding:12px; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;
+}
+.bubble{max-width:85%; padding:9px 13px; border-radius:12px; font-size:13.5px; line-height:1.55}
+.bubble.q{align-self:flex-end; background:var(--panel2); border:1px solid var(--line); border-bottom-right-radius:3px}
+.bubble.a{align-self:flex-start; background:rgba(63,182,160,.1); border:1px solid rgba(63,182,160,.3); border-bottom-left-radius:3px}
+.bubble.sys{align-self:center; color:var(--dim); font-size:12px; font-style:italic}
+.bubble .fact-flag{display:block; margin-top:6px}
+
+.qgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; min-width:0}
+.qbtn{text-align:left; padding:10px 12px; min-width:0}
+.qbtn b{display:block; font-size:13px}
+.qbtn span{display:block; color:var(--sub); font-size:11px; margin-top:2px; font-weight:400}
+.footerrow{display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:10px; flex-wrap:wrap}
+
+/* ---- writing desk ---- */
+.notebook{display:grid; gap:8px; margin:16px 0}
+.nitem{display:flex; gap:10px; align-items:flex-start; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); cursor:pointer}
+.nitem.sel{border-color:var(--teal); background:rgba(63,182,160,.08)}
+.nitem input{margin-top:3px; accent-color:var(--teal)}
+.nitem .src{font:700 11px "Space Mono",monospace; color:var(--amber2); display:block; margin-bottom:3px}
+.nitem .txt{font-size:13.5px}
+.selcount{color:var(--sub); font-size:13px}
+
+/* ---- modal ---- */
+.modal-backdrop{position:fixed; inset:0; background:rgba(5,9,7,.72); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50}
+.modal{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:26px; max-width:480px; width:100%; max-height:85vh; overflow-y:auto}
+.gradebig{font:900 56px "Space Mono",monospace; text-align:center; margin:6px 0}
+.statgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0}
+.statgrid .s{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center}
+.statgrid .s .n{font:700 20px "Space Mono",monospace; color:var(--teal2)}
+.statgrid .s .l{color:var(--sub); font-size:11px}
+
+/* ---- screens ---- */
+.screen{display:none}
+.screen.on{display:block}
+.progressbar{display:flex; gap:6px; margin-bottom:18px}
+.progressbar i{flex:1; height:4px; border-radius:99px; background:var(--line)}
+.progressbar i.done{background:var(--teal)}
+.progressbar i.cur{background:var(--amber)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <section id="screenStart" class="screen on">
+    <div class="hero">
+      <div class="kicker">記者採訪模擬</div>
+      <h1>獨家專訪</h1>
+      <p>你是一名跑線記者。七條新聞線索、二十一位受訪者——有人願意說真話,有人只想打太極。靠提問的技巧挖出真相,再決定哪些話能上版面。</p>
+    </div>
+    <div class="rules">
+      <div class="card"><b>🗣️ 五種提問</b>寒暄、直球、追問、同理、交叉質疑——每種對信任度跟挖料機率的影響都不同。</div>
+      <div class="card"><b>🫶 信任度</b>信任越高,對方越願意鬆口;逼得太緊,對方可能直接下逐客令。</div>
+      <div class="card"><b>📓 記者筆記</b>挖到的消息會分「已證實」或「傳聞」,寫稿前自己決定要不要用、能不能查證。</div>
+      <div class="card"><b>✍️ 交叉比對</b>兩位受訪者都提到同一件事,等於互相佐證——報導會更站得住腳。</div>
+      <div class="card"><b>⚖️ 新聞倫理</b>一直用強硬逼問雖然挖料快,但會被算進你的「提問倫理」總分。</div>
+      <div class="card"><b>🏁 總評</b>七則新聞跑完後,依準確度、完整度與倫理分數給出總成績。</div>
+    </div>
+    <div class="center"><button class="btn primary" id="btnStart">開始跑線 →</button></div>
+  </section>
+
+  <!-- ASSIGNMENT INTRO -->
+  <section id="screenAssign" class="screen">
+    <div class="progressbar" id="progressBar"></div>
+    <div class="card">
+      <div class="assign-head">
+        <div class="ic" id="aIcon">📰</div>
+        <div>
+          <span class="tag" id="aCat">社會</span>
+          <h2 id="aTitle" style="margin-top:6px">—</h2>
+        </div>
+      </div>
+      <p id="aLede" style="color:var(--sub)"></p>
+      <div class="source-list" id="sourceList"></div>
+      <div class="center" style="margin-top:18px">
+        <button class="btn primary" id="btnBeginInterview">開始採訪 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERVIEW -->
+  <section id="screenInterview" class="screen">
+    <div class="card">
+      <div class="ivheader">
+        <div class="av" id="ivAvatar">🙂</div>
+        <div class="who"><b id="ivName">—</b><span id="ivRole">—</span></div>
+        <div class="meters">
+          <div class="meter">
+            <div class="lab"><span>信任度</span><span id="trustNum">0</span></div>
+            <div class="bar trustbar"><i id="trustBar" style="width:0%"></i></div>
+          </div>
+          <div class="meter">
+            <div class="lab"><span>剩餘提問</span><span id="turnNum">0</span></div>
+            <div class="bar turnbar"><i id="turnBar" style="width:0%"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="transcript" id="transcript"></div>
+      <div class="qgrid" id="qgrid"></div>
+      <div class="footerrow">
+        <span class="selcount" id="revealCount">已挖到 0 則消息</span>
+        <button class="btn ghost" id="btnEndInterview">結束這段訪談</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WRITING DESK -->
+  <section id="screenDesk" class="screen">
+    <div class="card">
+      <h2>📓 寫稿桌</h2>
+      <p style="color:var(--sub)">從你這輪挖到的消息裡,挑出要寫進報導的內容。未經查證的傳聞如果能跟另一位受訪者的說法互相印證,也能算數。</p>
+      <div class="notebook" id="notebook"></div>
+      <div class="footerrow">
+        <span class="selcount" id="deskCount">已選 0 則</span>
+        <button class="btn amber" id="btnPublish">發稿 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="screenEnd" class="screen">
+    <div class="card" style="text-align:center">
+      <div class="tag">跑線結束</div>
+      <h2 style="margin-top:10px">今天的採訪生涯回顧</h2>
+      <div class="gradebig" id="finalGrade">—</div>
+      <p id="finalLine" style="color:var(--sub)"></p>
+      <div class="statgrid">
+        <div class="s"><div class="n" id="statAcc">0%</div><div class="l">平均準確度</div></div>
+        <div class="s"><div class="n" id="statComp">0%</div><div class="l">查證完整度</div></div>
+        <div class="s"><div class="n" id="statEthics">0%</div><div class="l">提問倫理分數</div></div>
+        <div class="s"><div class="n" id="statFacts">0</div><div class="l">總共挖到的消息</div></div>
+      </div>
+      <button class="btn primary" id="btnReplay">再跑一輪 ↻</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- interview recap modal -->
+<div class="modal-backdrop" id="recapModal" hidden>
+  <div class="modal">
+    <div class="tag">訪談結束</div>
+    <h2 id="recapTitle" style="margin-top:8px">—</h2>
+    <p id="recapSub" style="color:var(--sub)"></p>
+    <div class="notebook" id="recapList"></div>
+    <div class="center" style="margin-top:14px"><button class="btn primary" id="btnRecapNext">繼續 →</button></div>
+  </div>
+</div>
+
+<!-- publish outcome modal -->
+<div class="modal-backdrop" id="publishModal" hidden>
+  <div class="modal">
+    <div class="tag">刊出報導</div>
+    <h2 id="pubTitle" style="margin-top:8px">—</h2>
+    <div class="gradebig" id="pubGrade">—</div>
+    <p id="pubNote" style="color:var(--sub)"></p>
+    <div class="statgrid">
+      <div class="s"><div class="n" id="pubAcc">0%</div><div class="l">報導準確度</div></div>
+      <div class="s"><div class="n" id="pubComp">0%</div><div class="l">查證完整度</div></div>
+    </div>
+    <div class="center" style="margin-top:14px"><button class="btn primary" id="btnPubNext">下一則新聞 →</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var qs=function(s){return document.querySelector(s)};
+var qsa=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var rand=function(){return Math.random()};
+var pick=function(arr){return arr[Math.floor(rand()*arr.length)]};
+
+var QTYPES=[
+  {id:'icebreaker', label:'寒暄破冰', desc:'拉近距離,信任+', trust:6},
+  {id:'direct',      label:'直球提問', desc:'正面問重點',    trust:-3},
+  {id:'followup',    label:'追問細節', desc:'順著話往下挖',  trust:-5},
+  {id:'empathetic',  label:'將心比心', desc:'同理對方處境',  trust:8},
+  {id:'challenge',   label:'交叉質疑', desc:'攤出矛盾逼問,風險高', trust:-18}
+];
+
+var FILLERS={
+  friendly:{
+    icebreaker:['「哎呀記者小姐/先生辛苦了,坐坐坐。」','「你們做新聞也不容易啊。」'],
+    direct:['「這個嘛……我知道的大概就這樣。」','「我講的你們要幫我保密喔。」'],
+    followup:['「你問得還蠻細的……讓我想想。」','「這部分我不是很確定耶。」'],
+    empathetic:['他嘆了口氣,沉默了幾秒。','「謝謝你願意聽我說這些。」'],
+    challenge:['他有點慌張:「我、我沒有要隱瞞什麼意思……」','「你這樣問我壓力很大耶。」']
+  },
+  guarded:{
+    icebreaker:['「我們時間有限,盡量長話短說。」','她禮貌地點頭,沒多說什麼。'],
+    direct:['「這部分不是我職權範圍能回答的。」','「我需要跟上面確認過才能說。」'],
+    followup:['「我剛剛已經回答過這個問題了。」','她翻了翻手上的資料,沒有抬頭。'],
+    empathetic:['她的表情稍微鬆動了一下,但沒說話。','「……我也只是做我的工作。」'],
+    challenge:['「我不覺得這個問題有建設性。」','她臉色一沉:「你這是在暗示什麼?」']
+  },
+  hostile:{
+    icebreaker:['他皺眉看了看手錶。','「我很忙,有話快說。」'],
+    direct:['「無可奉告。」','「這種問題去問別人吧。」'],
+    followup:['「我剛剛說的還不夠清楚嗎?」','他冷笑一聲,沒有回答。'],
+    empathetic:['他愣了一下,語氣稍微軟化。','「……這個就不必放在報導裡了吧。」'],
+    challenge:['他猛地站起來:「你這是在誣賴我!」','「採訪到此為止,我沒什麼好說的。」']
+  }
+};
+
+var ASSIGNMENTS=[
+  { id:'park', cat:'社會', icon:'🏗️', title:'社區公園改建爭議',
+    lede:'市郊一座老公園即將拆除重建,居民擔心工程倉促上路、預算暴增。你要找出招標與安全檢查的真相。',
+    sources:[
+      { id:'chief', name:'陳國樑', role:'里長', avatar:'🧓', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'process', confidence:'confirmed', bestType:'followup', text:'「招標公告其實只貼在區公所公告欄三天,很多居民根本沒看到。」'},
+          {topic:'safety', confidence:'rumor', bestType:'empathetic', text:'「聽說建商為了趕工,地基的檢測報告好像沒有跑完整流程。」'},
+          {topic:'budget', confidence:'confirmed', bestType:'direct', text:'「原本編列的預算是八百萬,後來追加到一千三百萬,議會都還沒審過。」'},
+          {topic:'timeline', confidence:'rumor', bestType:'icebreaker', text:'「工期本來說半年,聽內部的人說其實要拖到明年初。」'}
+        ]},
+      { id:'dev', name:'林雅婷', role:'建商公關代表', avatar:'👩‍💼', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'budget', confidence:'confirmed', bestType:'direct', text:'「追加預算是因為地質鑽探後,發現必須增加擋土牆工程。」'},
+          {topic:'safety', confidence:'confirmed', bestType:'challenge', text:'「……地質鑽探報告其實還在等第三方機構複驗,還沒拿到正式結果。」'},
+          {topic:'timeline', confidence:'confirmed', bestType:'followup', text:'「公司內部評估,完工時間會delay到明年三月左右。」'},
+          {topic:'process', confidence:'rumor', bestType:'challenge', text:'「……招標當時,其實就只有我們一家公司投標。」'}
+        ]},
+      { id:'resident', name:'黃淑芬', role:'居民自救會發起人', avatar:'👩', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'petition', confidence:'confirmed', bestType:'direct', text:'「我們這個月已經收集了超過八百份連署,要求市府先暫停動工。」'},
+          {topic:'historic', confidence:'rumor', bestType:'empathetic', text:'「聽說工程範圍裡那幾棵老榕樹,圖紙上根本沒有標出來要保留。」'},
+          {topic:'safety', confidence:'confirmed', bestType:'followup', text:'「之前施工車輛進出時,已經有小朋友差點被撞到,我們跟里長反映過。」'},
+          {topic:'process', confidence:'rumor', bestType:'icebreaker', text:'「我聽說說明會的公告時間,是特地挑在大家上班時間辦的。」'}
+        ]}
+    ]},
+  { id:'food', cat:'公衛', icon:'🍗', title:'連鎖餐廳食安疑雲',
+    lede:'一間人氣連鎖餐廳被網友爆料使用過期食材,總部否認,但網路上的討論越滾越大。',
+    sources:[
+      { id:'exworker', name:'小廖', role:'離職內場員工', avatar:'🧑‍🍳', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'expired', confidence:'confirmed', bestType:'empathetic', text:'「後廚那幾天真的有用過期兩天的雞肉,主管叫我們不要講。」'},
+          {topic:'hygiene', confidence:'rumor', bestType:'icebreaker', text:'「聽說B店的冷藏庫溫度常常不夠冷,但沒人敢回報。」'},
+          {topic:'coverup', confidence:'confirmed', bestType:'followup', text:'「出事之後,公司馬上把監視器畫面備份刪掉一部分。」'},
+          {topic:'response', confidence:'rumor', bestType:'direct', text:'「總部好像打算直接說是員工個人疏失,撇清責任。」'}
+        ]},
+      { id:'pr', name:'周秘書', role:'餐廳集團公關', avatar:'🧑‍💼', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'response', confidence:'confirmed', bestType:'direct', text:'「我們已經啟動內部調查,會盡快對外說明。」'},
+          {topic:'expired', confidence:'confirmed', bestType:'challenge', text:'「……好,其中一間分店的確有一批食材超過保存期限。」'},
+          {topic:'hygiene', confidence:'confirmed', bestType:'followup', text:'「冷藏設備確實在上個月維修過一次。」'},
+          {topic:'coverup', confidence:'rumor', bestType:'challenge', text:'「監視器畫面刪除是例行備份輪替,不是刻意隱瞞。」'}
+        ]},
+      { id:'inspector', name:'吳技正', role:'衛生局稽查員', avatar:'🧑‍🔬', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'inspection', confidence:'confirmed', bestType:'direct', text:'「我們上個月確實去稽查過,當場有開出一張衛生缺失改善單。」'},
+          {topic:'expired', confidence:'confirmed', bestType:'followup', text:'「複查的時候,確實有看到超過保存期限的食材沒有即時下架。」'},
+          {topic:'response', confidence:'rumor', bestType:'challenge', text:'「……聽說總部後來有特別打電話來,希望報告內容可以寫得保守一點。」'},
+          {topic:'hygiene', confidence:'rumor', bestType:'empathetic', text:'「冷藏設備的溫度記錄,他們那天給我們看的,感覺像是臨時補的。」'}
+        ]}
+    ]},
+  { id:'bribery', cat:'政治', icon:'🏛️', title:'市議員收賄傳聞',
+    lede:'網路流傳一名市議員與工程得標商私下往來密切,議員辦公室全面否認,但線索似乎沒那麼單純。',
+    sources:[
+      { id:'tipster', name:'匿名市府職員', role:'爆料人', avatar:'🕵️', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'meeting', confidence:'confirmed', bestType:'empathetic', text:'「我親眼看到林議員跟建設公司老闆在上個月私下吃飯兩次。」'},
+          {topic:'briefcase', confidence:'rumor', bestType:'icebreaker', text:'「同事說餐後看到有人提著公事包進去,離開時手是空的。」'},
+          {topic:'contract', confidence:'confirmed', bestType:'direct', text:'「那家建設公司上個月才標到一個溝渠工程,金額破億。」'},
+          {topic:'denial', confidence:'rumor', bestType:'followup', text:'「聽說議員辦公室已經請了律師,準備應對媒體。」'}
+        ]},
+      { id:'councilor', name:'林議員', role:'市議員本人', avatar:'🧑‍⚖️', demeanor:'hostile', turns:6,
+        facts:[
+          {topic:'denial', confidence:'confirmed', bestType:'direct', text:'「我跟那家公司完全沒有任何利益往來,你們這是抹黑!」'},
+          {topic:'meeting', confidence:'confirmed', bestType:'challenge', text:'「……那只是老朋友聚餐,討論的是他兒子的婚禮而已。」'},
+          {topic:'contract', confidence:'rumor', bestType:'followup', text:'「工程標案是工程處依法定程序決定的,跟我無關。」'},
+          {topic:'briefcase', confidence:'confirmed', bestType:'challenge', text:'「（動怒）那是我自己的高爾夫球具,跟公事無關!」'}
+        ]},
+      { id:'official', name:'張科長', role:'工程處科長', avatar:'🧑‍💼', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'process', confidence:'confirmed', bestType:'direct', text:'「那個標案當時只有一家公司投標,流標風險我們有跟上面反映過。」'},
+          {topic:'contract', confidence:'confirmed', bestType:'followup', text:'「議員辦公室確實有打電話來問過標案進度,這個不算違法,但次數是有點多。」'},
+          {topic:'meeting', confidence:'rumor', bestType:'icebreaker', text:'「有同事說看過議員的人在工程處門口等,但我自己沒有親眼看到。」'},
+          {topic:'process', confidence:'confirmed', bestType:'challenge', text:'「……後來上級是有特別交代,這個案子的時程要加快處理。」'}
+        ]}
+    ]},
+  { id:'startup', cat:'財經', icon:'📉', title:'新創公司爆紅後裁員',
+    lede:'一間話題新創上個月才登上媒體封面,這星期卻無預警裁掉三分之一員工,外界議論紛紛。',
+    sources:[
+      { id:'laidoff', name:'前員工 Vivian', role:'被資遣的產品經理', avatar:'🧑‍💻', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'metrics', confidence:'confirmed', bestType:'empathetic', text:'「主管曾要我們把月活數字,灌一些測試帳號進去給投資人看。」'},
+          {topic:'severance', confidence:'rumor', bestType:'icebreaker', text:'「聽說資遣費只給法定最低標準,很多人措手不及。」'},
+          {topic:'funding', confidence:'confirmed', bestType:'direct', text:'「上一輪募資其實沒有對外說的那麼順利,拖了快八個月才close。」'},
+          {topic:'culture', confidence:'rumor', bestType:'followup', text:'「公司內部一直有加班文化,但對外都包裝成『創業熱情』。」'}
+        ]},
+      { id:'ceo', name:'創辦人 Kevin', role:'執行長', avatar:'🧑‍🚀', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'severance', confidence:'confirmed', bestType:'direct', text:'「我們按照勞基法,額外多給了一個月的慰問金。」'},
+          {topic:'funding', confidence:'confirmed', bestType:'followup', text:'「這輪募資確實比預期晚一些,但最終金額超出原本目標。」'},
+          {topic:'metrics', confidence:'rumor', bestType:'challenge', text:'「數據都是真實用戶成長,沒有造假這回事。」'},
+          {topic:'culture', confidence:'rumor', bestType:'challenge', text:'「我們鼓勵的是『owner精神』,不是逼員工加班。」'}
+        ]},
+      { id:'investor', name:'陳合夥人', role:'投資人代表', avatar:'🧑‍💼', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'funding', confidence:'confirmed', bestType:'direct', text:'「這輪募資確實卡關卡了很久,我們一度考慮要不要繼續加碼。」'},
+          {topic:'metrics', confidence:'rumor', bestType:'followup', text:'「數據的部分,我們後來有請第三方重新查核,結果還在等。」'},
+          {topic:'severance', confidence:'rumor', bestType:'empathetic', text:'「裁員的決定,老實說我們投資人這邊是事後才知道的。」'},
+          {topic:'culture', confidence:'confirmed', bestType:'challenge', text:'「……加班文化這件事,我們開會的時候的確有討論過要怎麼處理。」'}
+        ]}
+    ]},
+  { id:'school', cat:'教育', icon:'🏫', title:'校園霸凌爭議',
+    lede:'一位國中生家長在網路上指控孩子在校內遭同學集體霸凌,校方說法與家長描述出現落差。',
+    sources:[
+      { id:'mom', name:'王媽媽', role:'受害學生家長', avatar:'👩', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'incident', confidence:'confirmed', bestType:'empathetic', text:'「我女兒手臂上的瘀青,是她在廁所被三個同學堵到才弄的。」'},
+          {topic:'response', confidence:'rumor', bestType:'icebreaker', text:'「學校一開始好像只口頭警告那幾個學生,沒有正式記過。」'},
+          {topic:'record', confidence:'confirmed', bestType:'direct', text:'「我們去申請調校園監視器,校方說那段時間剛好沒有錄到。」'},
+          {topic:'witness', confidence:'rumor', bestType:'followup', text:'「聽說有其他同學有看到,但怕被報復不敢講。」'}
+        ]},
+      { id:'director', name:'李主任', role:'學務主任', avatar:'🧑‍💼', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'response', confidence:'confirmed', bestType:'direct', text:'「我們已經依照校園霸凌防治準則啟動調查程序。」'},
+          {topic:'record', confidence:'confirmed', bestType:'challenge', text:'「……那個時間點的監視器,確實是故障沒有錄到畫面。」'},
+          {topic:'incident', confidence:'rumor', bestType:'followup', text:'「目前調查顯示,雙方說法有一些出入,還在釐清。」'},
+          {topic:'witness', confidence:'confirmed', bestType:'empathetic', text:'「是有一位同學願意出面說明,我們有做筆錄。」'}
+        ]},
+      { id:'teacher', name:'陳老師', role:'班導師', avatar:'🧑‍🏫', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'incident', confidence:'confirmed', bestType:'icebreaker', text:'「那天我看到她從廁所出來的時候,臉色真的很不對。」'},
+          {topic:'response', confidence:'rumor', bestType:'empathetic', text:'「上面好像希望我們這學期先低調處理,別鬧大。」'},
+          {topic:'record', confidence:'rumor', bestType:'followup', text:'「我自己是覺得監視器的事有點奇怪,但不敢多問。」'},
+          {topic:'witness', confidence:'confirmed', bestType:'direct', text:'「那三個學生之前就有欺負同學的紀錄,這不是第一次。」'}
+        ]}
+    ]},
+  { id:'market', cat:'地方', icon:'🏮', title:'夜市攤商驅離爭議',
+    lede:'區公所突然發文要求老夜市攤商三天內清空,攤商、鄰近住戶與公所三方各有說法。',
+    sources:[
+      { id:'vendor', name:'許大哥', role:'攤商自治會會長', avatar:'🧑', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'notice', confidence:'confirmed', bestType:'direct', text:'「我們是收到公文才三天後就要清空,根本來不及。」'},
+          {topic:'relocation', confidence:'rumor', bestType:'empathetic', text:'「聽說安置的那塊地,排水系統有問題,下雨天會淹。」'},
+          {topic:'permit', confidence:'confirmed', bestType:'followup', text:'「我們大部分攤位的臨時許可證,其實上個月才剛換發。」'},
+          {topic:'noise', confidence:'rumor', bestType:'icebreaker', text:'「我是覺得啦,會投訴的就那幾戶,其他鄰居都還好。」'}
+        ]},
+      { id:'officer', name:'林小姐', role:'區公所科員', avatar:'👩‍💼', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'noise', confidence:'confirmed', bestType:'direct', text:'「我們這半年確實收到十幾件關於噪音和油煙的陳情。」'},
+          {topic:'notice', confidence:'confirmed', bestType:'challenge', text:'「……公文提前預告的時間,這次確實比規定的短。」'},
+          {topic:'relocation', confidence:'rumor', bestType:'followup', text:'「安置地點的排水問題,工務局那邊說會後續改善。」'},
+          {topic:'permit', confidence:'rumor', bestType:'empathetic', text:'「攤位執照的事,其實牽涉到都市計畫的用地問題,蠻複雜的。」'}
+        ]},
+      { id:'neighbor', name:'張先生', role:'鄰近住戶代表', avatar:'🧑', demeanor:'hostile', turns:6,
+        facts:[
+          {topic:'noise', confidence:'confirmed', bestType:'direct', text:'「我家窗戶每天晚上都是油煙味,小孩讀書都受影響!」'},
+          {topic:'notice', confidence:'rumor', bestType:'followup', text:'「這種事情早就該處理了,政府動作太慢。」'},
+          {topic:'relocation', confidence:'rumor', bestType:'challenge', text:'「隨便啦,他們搬去哪我不管,反正不要在我家樓下就好。」'},
+          {topic:'permit', confidence:'confirmed', bestType:'empathetic', text:'「（語氣緩和）其實我也不是針對他們,就是真的受不了那個味道。」'}
+        ]}
+    ]},
+  { id:'smear', cat:'政治', icon:'🗳️', title:'選舉抹黑文宣爭議',
+    lede:'選前一週,選區內出現一份未具名的攻擊性文宣,候選人陣營全面否認涉入,但源頭似乎查得到。',
+    sources:[
+      { id:'staffer', name:'匿名幕僚', role:'陣營內部人士', avatar:'🕵️', demeanor:'friendly', turns:6,
+        facts:[
+          {topic:'origin', confidence:'confirmed', bestType:'empathetic', text:'「那份文宣的草稿,其實是我們內部會議上討論出來的。」'},
+          {topic:'funding', confidence:'rumor', bestType:'icebreaker', text:'「經費好像是用一個你查不到的個人帳戶支付的。」'},
+          {topic:'printing', confidence:'confirmed', bestType:'direct', text:'「送印的時候,我們特別交代印刷廠不要留下公司抬頭。」'},
+          {topic:'denial', confidence:'rumor', bestType:'followup', text:'「候選人辦公室現在對外的說法,跟我知道的不太一樣。」'}
+        ]},
+      { id:'spokesperson', name:'黃發言人', role:'候選人發言人', avatar:'🧑‍💼', demeanor:'hostile', turns:6,
+        facts:[
+          {topic:'denial', confidence:'confirmed', bestType:'direct', text:'「我們從頭到尾都不知道這份文宣的存在,這是對手的栽贓!」'},
+          {topic:'origin', confidence:'rumor', bestType:'followup', text:'「我沒辦法證實你說的這個會議存不存在。」'},
+          {topic:'funding', confidence:'confirmed', bestType:'challenge', text:'「（惱怒）就算真的有這筆錢,那也不代表是候選人授意的!」'},
+          {topic:'printing', confidence:'rumor', bestType:'empathetic', text:'「（語氣放軟）如果真的查到印刷廠,我們會配合調查。」'}
+        ]},
+      { id:'printer', name:'蔡老闆', role:'印刷廠老闆', avatar:'🧑', demeanor:'guarded', turns:6,
+        facts:[
+          {topic:'printing', confidence:'confirmed', bestType:'direct', text:'「這份文宣確實是我們廠印的,對方有特別交代不要印公司名稱。」'},
+          {topic:'origin', confidence:'rumor', bestType:'followup', text:'「送印的人我沒見過本人,都是用電話聯絡的。」'},
+          {topic:'funding', confidence:'confirmed', bestType:'challenge', text:'「……貨款是現金付的,沒有留下轉帳紀錄。」'},
+          {topic:'denial', confidence:'rumor', bestType:'empathetic', text:'「我們開印刷廠的,誰給錢就接單,不太過問政治的事。」'}
+        ]}
+    ]}
+];
+
+var state={
+  aIdx:0, sIdx:0,
+  curTrust:0, curTurns:0, curTurnsMax:0, curRevealed:0, curLog:[],
+  assignNotebook:[],      // facts for current assignment (all sources), each has selected flag
+  globalFactsTotal:0, globalChallenge:0, globalQuestions:0,
+  assignScores:[]
+};
+
+function startGame(){
+  state={aIdx:0,sIdx:0,curTrust:0,curTurns:0,curTurnsMax:0,curRevealed:0,curLog:[],
+    assignNotebook:[], globalFactsTotal:0, globalChallenge:0, globalQuestions:0, assignScores:[]};
+  showScreen('screenAssign');
+  renderAssignIntro();
+}
+
+function showScreen(id){
+  qsa('.screen').forEach(function(s){s.classList.remove('on')});
+  qs('#'+id).classList.add('on');
+}
+
+function renderProgress(){
+  var bar=qs('#progressBar'); bar.innerHTML='';
+  ASSIGNMENTS.forEach(function(a,i){
+    var el=document.createElement('i');
+    if(i<state.aIdx) el.className='done';
+    else if(i===state.aIdx) el.className='cur';
+    bar.appendChild(el);
+  });
+}
+
+function renderAssignIntro(){
+  renderProgress();
+  var a=ASSIGNMENTS[state.aIdx];
+  state.sIdx=0;
+  state.assignNotebook=[];
+  qs('#aIcon').textContent=a.icon;
+  qs('#aCat').textContent=a.cat;
+  qs('#aTitle').textContent=a.title;
+  qs('#aLede').textContent=a.lede;
+  var list=qs('#sourceList'); list.innerHTML='';
+  a.sources.forEach(function(s){
+    var row=document.createElement('div');
+    row.className='source-row';
+    row.innerHTML='<div class="av">'+s.avatar+'</div><div class="info"><b>'+s.name+'</b><span>'+s.role+'</span></div><div class="st">待訪談</div>';
+    list.appendChild(row);
+  });
+}
+
+qs('#btnBeginInterview').addEventListener('click', function(){
+  beginInterview();
+});
+
+function beginInterview(){
+  var a=ASSIGNMENTS[state.aIdx];
+  if(state.sIdx>=a.sources.length){ goToDesk(); return; }
+  var src=a.sources[state.sIdx];
+  state.curTrust=src.baseTrust===undefined? 45 : src.baseTrust;
+  // demeanor baseline trust
+  var baseByDemeanor={friendly:55, guarded:40, hostile:25};
+  state.curTrust=baseByDemeanor[src.demeanor]!==undefined?baseByDemeanor[src.demeanor]:45;
+  state.curTurns=src.turns;
+  state.curTurnsMax=src.turns;
+  state.curRevealed=0;
+  state.curLog=[];
+  state.activeSrc=src;
+
+  qs('#ivAvatar').textContent=src.avatar;
+  qs('#ivName').textContent=src.name;
+  qs('#ivRole').textContent=src.role;
+  qs('#transcript').innerHTML='';
+  addBubble('sys','你走進訪談地點,打開錄音筆。對方是「'+src.name+'」,'+src.role+'。');
+  renderQGrid();
+  updateMeters();
+  showScreen('screenInterview');
+}
+
+function renderQGrid(){
+  var grid=qs('#qgrid'); grid.innerHTML='';
+  QTYPES.forEach(function(q){
+    var b=document.createElement('button');
+    b.className='btn qbtn';
+    b.innerHTML='<b>'+q.label+'</b><span>'+q.desc+'</span>';
+    b.addEventListener('click', function(){ ask(q); });
+    grid.appendChild(b);
+  });
+}
+
+function updateMeters(){
+  qs('#trustNum').textContent=Math.round(state.curTrust);
+  qs('#trustBar').style.width=clamp(state.curTrust,0,100)+'%';
+  qs('#turnNum').textContent=state.curTurns;
+  qs('#turnBar').style.width=(state.curTurns/state.curTurnsMax*100)+'%';
+  qs('#revealCount').textContent='已挖到 '+state.curRevealed+' 則消息';
+}
+
+function addBubble(kind,text,flag){
+  var t=qs('#transcript');
+  var d=document.createElement('div');
+  d.className='bubble '+kind;
+  d.innerHTML=text + (flag? '<span class="fact-flag"><span class="pill '+flag+'">'+(flag==='confirmed'?'✔ 已證實':'❔ 傳聞')+'</span></span>' : '');
+  t.appendChild(d);
+  t.scrollTop=t.scrollHeight;
+}
+
+function ask(qType){
+  if(state.curTurns<=0) return;
+  var src=state.activeSrc;
+  state.globalQuestions++;
+  if(qType.id==='challenge') state.globalChallenge++;
+
+  addBubble('q', qType.label);
+
+  state.curTrust=clamp(state.curTrust+qType.trust,0,100);
+  state.curTurns--;
+
+  var facts=src.facts;
+  var nextFact= state.curRevealed<facts.length ? facts[state.curRevealed] : null;
+
+  var base=0.35 + (state.curTrust/100)*0.35;
+  var bonus=0;
+  if(nextFact){
+    if(qType.id===nextFact.bestType) bonus=0.28;
+    else if(qType.id==='challenge') bonus=0.14;
+  }
+  var chance=clamp(base+bonus,0.05,0.95);
+
+  if(nextFact && rand()<chance){
+    state.curRevealed++;
+    addBubble('a', nextFact.text, nextFact.confidence);
+    state.assignNotebook.push({
+      sourceName:src.name, topic:nextFact.topic, confidence:nextFact.confidence, text:nextFact.text, selected:true
+    });
+    state.globalFactsTotal++;
+  } else {
+    addBubble('a', pick(FILLERS[src.demeanor][qType.id]));
+  }
+
+  updateMeters();
+
+  if(state.curTrust<=10){
+    addBubble('sys', '對方的臉色沉了下來,起身準備離開……');
+    setTimeout(function(){ endInterview('trust'); }, 500);
+    return;
+  }
+  if(state.curTurns<=0){
+    setTimeout(function(){ endInterview('time'); }, 300);
+    return;
+  }
+}
+
+qs('#btnEndInterview').addEventListener('click', function(){ endInterview('manual'); });
+
+function endInterview(reason){
+  var src=state.activeSrc;
+  var mine=state.assignNotebook.filter(function(f){return f.sourceName===src.name});
+  qs('#recapTitle').textContent='與「'+src.name+'」的訪談結束';
+  var subText = reason==='trust' ? '對方的信任度降到谷底,提前結束了訪談。'
+    : reason==='time' ? '提問次數用完,訪談時間到了。'
+    : '你決定在這裡結束訪談。';
+  qs('#recapSub').textContent=subText + '　共挖到 '+mine.length+' 則消息。';
+  var list=qs('#recapList'); list.innerHTML='';
+  if(mine.length===0){
+    list.innerHTML='<div class="nitem" style="cursor:default"><div class="txt" style="color:var(--dim)">這次什麼都沒問出來……</div></div>';
+  } else {
+    mine.forEach(function(f){
+      var d=document.createElement('div');
+      d.className='nitem'; d.style.cursor='default';
+      d.innerHTML='<div class="txt"><span class="pill '+f.confidence+'">'+(f.confidence==='confirmed'?'✔ 已證實':'❔ 傳聞')+'</span><br>'+f.text+'</div>';
+      list.appendChild(d);
+    });
+  }
+  qs('#recapModal').hidden=false;
+}
+
+qs('#btnRecapNext').addEventListener('click', function(){
+  qs('#recapModal').hidden=true;
+  state.sIdx++;
+  var a=ASSIGNMENTS[state.aIdx];
+  if(state.sIdx>=a.sources.length){ goToDesk(); }
+  else { beginInterview(); }
+});
+
+function goToDesk(){
+  showScreen('screenDesk');
+  renderDesk();
+}
+
+function renderDesk(){
+  var box=qs('#notebook'); box.innerHTML='';
+  if(state.assignNotebook.length===0){
+    box.innerHTML='<div class="nitem" style="cursor:default"><div class="txt" style="color:var(--dim)">這次採訪你什麼消息都沒挖到,只能交白卷了……</div></div>';
+  }
+  state.assignNotebook.forEach(function(f,i){
+    var row=document.createElement('div');
+    row.className='nitem'+(f.selected?' sel':'');
+    row.innerHTML='<input type="checkbox" '+(f.selected?'checked':'')+'><div class="txt"><span class="src">'+f.sourceName+'</span><span class="pill '+f.confidence+'" style="margin-bottom:5px;display:inline-flex">'+(f.confidence==='confirmed'?'✔ 已證實':'❔ 傳聞')+'</span><div>'+f.text+'</div></div>';
+    row.addEventListener('click', function(e){
+      f.selected=!f.selected;
+      renderDesk();
+    });
+    box.appendChild(row);
+  });
+  var selCount=state.assignNotebook.filter(function(f){return f.selected}).length;
+  qs('#deskCount').textContent='已選 '+selCount+' 則';
+  qs('#btnPublish').disabled = state.assignNotebook.length>0 && selCount===0;
+}
+
+function gradeFor(score){
+  if(score>=90) return {g:'S', t:'完美的平衡報導,查證扎實又站得住腳。'};
+  if(score>=80) return {g:'A', t:'報導有力,來源可靠,編輯台很滿意。'};
+  if(score>=68) return {g:'B', t:'大致站得住腳,但還有幾處可以查得更深。'};
+  if(score>=55) return {g:'C', t:'報導勉強過關,留了一些風險沒處理。'};
+  if(score>=40) return {g:'D', t:'查證不足,這篇報導可能會惹上麻煩。'};
+  return {g:'F', t:'幾乎全靠未經證實的說法在撐版面,很危險。'};
+}
+
+qs('#btnPublish').addEventListener('click', function(){
+  var a=ASSIGNMENTS[state.aIdx];
+  var selected=state.assignNotebook.filter(function(f){return f.selected});
+  if(selected.length===0) return;
+
+  // topic -> set of source names among selected
+  var topicSources={};
+  selected.forEach(function(f){
+    topicSources[f.topic]=topicSources[f.topic]||{};
+    topicSources[f.topic][f.sourceName]=true;
+  });
+
+  var creditSum=0;
+  selected.forEach(function(f){
+    var distinctSources=Object.keys(topicSources[f.topic]).length;
+    var credit = distinctSources>=2 ? 1 : (f.confidence==='confirmed'?0.85:0.35);
+    creditSum+=credit;
+  });
+  var accuracy=Math.round((creditSum/selected.length)*100);
+  var completeness=Math.round(clamp(selected.length/state.assignNotebook.length,0,1)*100);
+  var challengeRatio = state.globalQuestions>0 ? state.globalChallenge/state.globalQuestions : 0;
+  var ethics=Math.round(clamp(100-challengeRatio*120,0,100));
+
+  var score=accuracy*0.55 + completeness*0.25 + ethics*0.20;
+  var g=gradeFor(score);
+
+  state.assignScores.push({title:a.title, accuracy:accuracy, completeness:completeness, ethics:ethics, grade:g.g, score:score});
+
+  qs('#pubTitle').textContent='《'+a.title+'》見報了';
+  qs('#pubGrade').textContent=g.g;
+  qs('#pubNote').textContent=g.t;
+  qs('#pubAcc').textContent=accuracy+'%';
+  qs('#pubComp').textContent=completeness+'%';
+  qs('#publishModal').hidden=false;
+});
+
+qs('#btnPubNext').addEventListener('click', function(){
+  qs('#publishModal').hidden=true;
+  state.aIdx++;
+  if(state.aIdx>=ASSIGNMENTS.length){ showFinal(); }
+  else { showScreen('screenAssign'); renderAssignIntro(); }
+});
+
+function showFinal(){
+  renderProgress();
+  var n=state.assignScores.length;
+  var avgAcc=Math.round(state.assignScores.reduce(function(s,a){return s+a.accuracy},0)/n);
+  var avgComp=Math.round(state.assignScores.reduce(function(s,a){return s+a.completeness},0)/n);
+  var avgScore=state.assignScores.reduce(function(s,a){return s+a.score},0)/n;
+  var challengeRatio = state.globalQuestions>0 ? state.globalChallenge/state.globalQuestions : 0;
+  var ethics=Math.round(clamp(100-challengeRatio*120,0,100));
+  var g=gradeFor(avgScore);
+
+  qs('#finalGrade').textContent=g.g;
+  qs('#finalLine').textContent=g.t;
+  qs('#statAcc').textContent=avgAcc+'%';
+  qs('#statComp').textContent=avgComp+'%';
+  qs('#statEthics').textContent=ethics+'%';
+  qs('#statFacts').textContent=state.globalFactsTotal;
+
+  showScreen('screenEnd');
+}
+
+qs('#btnReplay').addEventListener('click', startGame);
+qs('#btnStart').addEventListener('click', startGame);
+
+})();
+</script>
+</body>
+</html>
