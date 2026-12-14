@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>主播上線</title>
+<meta name="claude:search" content="新聞主播直播模擬遊戲。玩家扮演電視台主播,五場直播(晚間新聞、午間新聞、選舉開票夜、颱風特報、跨年特別節目),要判斷稿子上的數字是否被耳機導播更正過、並在鏡頭前處理各種突發狀況(雜音、口誤、來賓失言、訊號中斷、天外救援),用三選一的臨場反應維持鎮定度、專業度與收視率。深色電視攝影棚風格介面,帶ON AIR指示燈與計量表,最後依平均表現給出總評等第。也可稱為主播模擬遊戲、直播反應遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#0b0f16; --bg2:#10151f; --panel:#161d29; --panel2:#1c2433;
+  --line:#2a3344; --txt:#eef1f6; --sub:#95a1b8; --dim:#5e6b82;
+  --red:#e8495a; --red2:#ff6b7a; --blue:#4d9fe8; --blue2:#7cc0ff;
+  --gold:#e8b84d; --bad:#e8495a; --good:#4ddba0;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--txt);
+  font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+}
+img{max-width:100%}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0 0 .4em; text-wrap:balance}
+.wrap{max-width:720px; margin:0 auto; padding:28px 0 60px}
+.btn{
+  appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--txt);
+  padding:12px 18px; border-radius:10px; font:600 14px "Noto Sans TC",sans-serif; cursor:pointer; transition:.15s;
+}
+.btn:hover{border-color:var(--blue); transform:translateY(-1px)}
+.btn:disabled{opacity:.35; cursor:not-allowed; transform:none}
+.btn.primary{background:linear-gradient(135deg,var(--blue),#2f6fb0); color:#04111d; border:none}
+.btn.red{background:linear-gradient(135deg,var(--red),#a92430); color:#1e0507; border:none}
+.btn.ghost{background:transparent}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px}
+.tag{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; padding:3px 9px; border-radius:999px; background:var(--panel2); color:var(--sub); border:1px solid var(--line)}
+.center{display:flex; justify-content:center}
+
+.onair{display:inline-flex; align-items:center; gap:6px; font:700 11px "Space Mono",monospace; color:var(--red2); letter-spacing:.08em}
+.onair i{width:8px; height:8px; border-radius:50%; background:var(--red2); animation:blink 1.1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+.hero{text-align:center; padding:18px 0 8px}
+.hero .kicker{color:var(--blue2); font:700 12px "Space Mono",monospace; letter-spacing:.12em; text-transform:uppercase}
+.hero h1{font-size:clamp(28px,7vw,40px); font-weight:900; margin-top:6px}
+.hero p{color:var(--sub); max-width:520px; margin:10px auto 0}
+.rules{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin:22px 0}
+.rules .card{font-size:13px}
+.rules .card b{display:block; color:var(--blue2); margin-bottom:4px}
+
+.assign-head{display:flex; align-items:center; gap:12px; margin-bottom:10px}
+.assign-head .ic{font-size:30px}
+.assign-head .meta{color:var(--sub); font-size:12px}
+
+.meterrow{display:flex; gap:10px; flex-wrap:wrap; margin:14px 0}
+.meter{flex:1; min-width:120px}
+.meter .lab{display:flex; justify-content:space-between; font:700 11px "Space Mono",monospace; color:var(--sub); margin-bottom:3px}
+.meter .bar{height:8px; border-radius:99px; background:var(--panel2); overflow:hidden; border:1px solid var(--line)}
+.meter .bar i{display:block; height:100%; border-radius:99px; transition:width .3s}
+.m-composure i{background:linear-gradient(90deg,var(--blue),var(--blue2))}
+.m-pro i{background:linear-gradient(90deg,var(--gold),#f4d78a)}
+.m-rating i{background:linear-gradient(90deg,var(--good),#8df0cc)}
+
+.studio{background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px}
+.teleprompter{
+  background:#070a10; border:1px solid var(--line); border-radius:10px; padding:16px 18px;
+  font-size:15px; line-height:1.8; color:#dce6f5;
+}
+.teleprompter mark{background:rgba(232,184,77,.22); color:var(--gold); padding:1px 5px; border-radius:5px; font-weight:700}
+.clue{margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(77,159,232,.1); border:1px solid rgba(77,159,232,.3); color:var(--blue2); font-size:12.5px}
+.crisis-text{font-size:15px; line-height:1.75}
+
+.choices{display:grid; gap:9px; margin-top:14px}
+.choice{text-align:left; padding:12px 14px; width:100%}
+.choice b{display:block; font-size:13.5px}
+
+.feedback-box{margin-top:14px; padding:12px 14px; border-radius:10px; background:var(--panel2); border:1px solid var(--line); font-size:13.5px}
+.feedback-box .delta{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; font:700 11px "Space Mono",monospace}
+.delta span{padding:2px 8px; border-radius:999px}
+.delta .up{color:var(--good); background:rgba(77,219,160,.14)}
+.delta .down{color:var(--red2); background:rgba(232,73,90,.14)}
+.delta .flat{color:var(--sub); background:var(--panel)}
+
+.modal-backdrop{position:fixed; inset:0; background:rgba(4,6,10,.75); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50}
+.modal{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:26px; max-width:480px; width:100%; max-height:85vh; overflow-y:auto}
+.gradebig{font:900 56px "Space Mono",monospace; text-align:center; margin:6px 0}
+.statgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0}
+.statgrid .s{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center}
+.statgrid .s .n{font:700 20px "Space Mono",monospace; color:var(--blue2)}
+.statgrid .s .l{color:var(--sub); font-size:11px}
+
+.screen{display:none}
+.screen.on{display:block}
+.progressbar{display:flex; gap:6px; margin-bottom:18px}
+.progressbar i{flex:1; height:4px; border-radius:99px; background:var(--line)}
+.progressbar i.done{background:var(--blue)}
+.progressbar i.cur{background:var(--red2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <section id="screenStart" class="screen on">
+    <div class="hero">
+      <span class="onair"><i></i>ON AIR 模擬</span>
+      <h1 style="margin-top:8px">主播上線</h1>
+      <p>五場直播、二十個突發狀況。稿子上的數字不一定正確,鏡頭前的意外也不會提前預告——你的鎮定度、專業度跟收視率,全看臨場反應。</p>
+    </div>
+    <div class="rules">
+      <div class="card"><b>📋 稿子警示</b>耳機裡導播偶爾會更新消息,稿子上標黃的數字不一定正確,念錯會被觀眾抓包。</div>
+      <div class="card"><b>🎙️ 臨場反應</b>鏡頭前任何意外都要當場三選一:穩住、裝沒事,還是慌了手腳?</div>
+      <div class="card"><b>🧘 鎮定度</b>意外處理得好,鎮定度消耗較少;处理不好可能當場說不出話,直播被迫中斷。</div>
+      <div class="card"><b>🎓 專業度</b>判斷對了稿子的真假、應對得宜,專業度持續累積,會跟著你到下一場直播。</div>
+      <div class="card"><b>📈 收視率</b>每場直播的收視率從頭計算,處理得越精彩,觀眾越買單。</div>
+      <div class="card"><b>🏁 總評</b>五場直播播完後,依表現給出 S–F 的主播總評。</div>
+    </div>
+    <div class="center"><button class="btn primary" id="btnStart">開始直播 →</button></div>
+  </section>
+
+  <!-- SHOW INTRO -->
+  <section id="screenAssign" class="screen">
+    <div class="progressbar" id="progressBar"></div>
+    <div class="card">
+      <div class="assign-head">
+        <div class="ic" id="aIcon">📺</div>
+        <div>
+          <span class="tag" id="aCat">新聞</span>
+          <h2 id="aTitle" style="margin-top:6px">—</h2>
+        </div>
+      </div>
+      <p id="aLede" style="color:var(--sub)"></p>
+      <div class="meterrow">
+        <div class="meter"><div class="lab"><span>鎮定度</span><span id="introComposure">0</span></div><div class="bar m-composure"><i id="introComposureBar"></i></div></div>
+        <div class="meter"><div class="lab"><span>專業度</span><span id="introPro">0</span></div><div class="bar m-pro"><i id="introProBar"></i></div></div>
+      </div>
+      <div class="center" style="margin-top:14px">
+        <button class="btn red" id="btnBeginShow">▶ 開始播報</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BROADCAST -->
+  <section id="screenBroadcast" class="screen">
+    <div class="studio">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px">
+        <span class="onair"><i></i>ON AIR</span>
+        <span class="tag" id="segLabel">第 1 / 4 段</span>
+      </div>
+      <div class="meterrow">
+        <div class="meter"><div class="lab"><span>鎮定度</span><span id="composureNum">0</span></div><div class="bar m-composure"><i id="composureBar"></i></div></div>
+        <div class="meter"><div class="lab"><span>專業度</span><span id="proNum">0</span></div><div class="bar m-pro"><i id="proBar"></i></div></div>
+        <div class="meter"><div class="lab"><span>本場收視率</span><span id="ratingNum">0</span></div><div class="bar m-rating"><i id="ratingBar"></i></div></div>
+      </div>
+
+      <div id="alertBlock" hidden>
+        <div class="teleprompter" id="teleprompterText"></div>
+        <div class="clue" id="clueText"></div>
+      </div>
+      <div id="crisisBlock" hidden>
+        <div class="teleprompter crisis-text" id="crisisText"></div>
+      </div>
+
+      <div class="choices" id="choiceGrid"></div>
+      <div class="feedback-box" id="feedbackBox" hidden></div>
+      <div class="center" style="margin-top:14px">
+        <button class="btn primary" id="btnNextSeg" hidden>繼續 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="screenEnd" class="screen">
+    <div class="card" style="text-align:center">
+      <div class="tag">本日直播結束</div>
+      <h2 style="margin-top:10px">今天的主播生涯回顧</h2>
+      <div class="gradebig" id="finalGrade">—</div>
+      <p id="finalLine" style="color:var(--sub)"></p>
+      <div class="statgrid">
+        <div class="s"><div class="n" id="statRating">0%</div><div class="l">平均收視率</div></div>
+        <div class="s"><div class="n" id="statPro">0</div><div class="l">最終專業度</div></div>
+        <div class="s"><div class="n" id="statComposure">0</div><div class="l">最終鎮定度</div></div>
+        <div class="s"><div class="n" id="statShows">0</div><div class="l">完成的直播場次</div></div>
+      </div>
+      <button class="btn primary" id="btnReplay">再播一輪 ↻</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- show end modal -->
+<div class="modal-backdrop" id="showModal" hidden>
+  <div class="modal">
+    <div class="tag" id="showModalTag">下播</div>
+    <h2 id="showModalTitle" style="margin-top:8px">—</h2>
+    <div class="gradebig" id="showModalGrade">—</div>
+    <p id="showModalNote" style="color:var(--sub)"></p>
+    <div class="statgrid">
+      <div class="s"><div class="n" id="showRating">0</div><div class="l">本場收視率</div></div>
+      <div class="s"><div class="n" id="showPro">0</div><div class="l">目前專業度</div></div>
+    </div>
+    <div class="center" style="margin-top:14px"><button class="btn primary" id="btnShowNext">下一場直播 →</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var qs=function(s){return document.querySelector(s)};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+
+var SHOWS=[
+  { id:'evening', cat:'新聞', icon:'📺', title:'晚間整點新聞',
+    lede:'今晚的整點新聞照常直播,稿子都經過編輯台確認過,但偶爾還是會出狀況。',
+    segments:[
+      {type:'alert', highlight:'128 例', isWrong:true,
+       line:'「今日全國新增確診案例為 <mark>128 例</mark>,較上週下降。」',
+       clue:'耳機裡導播含糊地說:「衛生局那邊的數字,好像還在更新中……」',
+       trueNote:'正確數字其實是 155 例,比上週是上升,不是下降。'},
+      {type:'crisis',
+       text:'你念到一半,攝影棚後方傳來一聲巨大的關門聲,整個畫面震動了一下。',
+       choices:[
+         {label:'鎮定不理,繼續念稿', composure:-3, pro:6, rating:8, note:'你完全不受影響,觀眾反而覺得你很專業。'},
+         {label:'愣住看了一眼鏡頭外', composure:-8, pro:-2, rating:1, note:'你愣了半秒,畫面上看起來有點尷尬,但還算過得去。'},
+         {label:'當場回頭查看發生什麼事', composure:-5, pro:-12, rating:-10, note:'你當場轉頭查看,畫面全程被錄了下來,隔天被做成了表情包。'}
+       ]},
+      {type:'alert', highlight:'增加 15%', isWrong:true,
+       line:'「市長今日宣布,明年度社會福利預算將<mark>增加 15%</mark>。」',
+       clue:'耳機裡導播急促地說:「等等,我們收到最新消息,這個數字好像是『減少』才對,你先別照稿念!」',
+       trueNote:'正確方向其實是「減少」,不是增加。'},
+      {type:'crisis',
+       text:'訪問來賓時,對方突然情緒激動,開始大聲批評政府,完全超出原本訪談主題。',
+       choices:[
+         {label:'溫和但堅定地拉回主題', composure:-6, pro:10, rating:6, note:'你不慌不忙地把話題拉回來,顯得老練又專業。'},
+         {label:'讓他繼續講,自己保持沉默', composure:-2, pro:-3, rating:3, note:'你讓他講完,畫面比較亂,但也算是真實呈現。'},
+         {label:'直接打斷並切到廣告', composure:2, pro:-8, rating:-6, note:'你直接切斷訪問,觀眾覺得你在回避問題。'}
+       ]}
+    ]},
+  { id:'midday', cat:'新聞', icon:'🕛', title:'午間新聞',
+    lede:'午間新聞時段比較輕鬆,但今天的氣象報告跟你手上的資料好像有點不一樣。',
+    segments:[
+      {type:'alert', highlight:'10%', isWrong:true,
+       line:'「明日台北市的降雨機率為 <mark>10%</mark>,大致是晴朗的好天氣。」',
+       clue:'你瞄了一眼棚外的天空,烏雲密布,看起來隨時要下雨。',
+       trueNote:'正確的降雨機率其實是 70%,氣象局的預報完全反過來。'},
+      {type:'crisis',
+       text:'你不小心把「午安」說成了「午餐」,自己在鏡頭前愣了一下。',
+       choices:[
+         {label:'大方笑笑,立刻重講一次', composure:-2, pro:8, rating:10, note:'你大方承認口誤,觀眾覺得你真實又可愛。'},
+         {label:'假裝沒說錯,繼續念稿', composure:-4, pro:1, rating:2, note:'你若無其事地念下去,還好多數觀眾沒注意到。'},
+         {label:'整個人慌張地道歉三次', composure:-10, pro:-5, rating:-4, note:'你道歉道歉再道歉,反而讓氣氛更尷尬。'}
+       ]},
+      {type:'alert', highlight:'高麗菜維持平價', isWrong:false,
+       line:'「本週水果蔬菜價格持平,<mark>高麗菜維持平價</mark>供應。」',
+       clue:'耳機裡導播說:「那個菜價的資料沒問題,農委會剛確認過。」',
+       trueNote:'這個數字本來就沒有問題。'},
+      {type:'crisis',
+       text:'現場連線的記者訊號突然中斷,畫面變成一片馬賽克。',
+       choices:[
+         {label:'冷靜向觀眾說明訊號問題,轉下一則', composure:-3, pro:9, rating:7, note:'你冷靜處理,觀眾完全不覺得這是意外。'},
+         {label:'乾等畫面恢復,沉默數秒', composure:-6, pro:-2, rating:-1, note:'你沉默地等待,空氣中的尷尬持續了好幾秒。'},
+         {label:'慌張連續喊記者的名字', composure:-9, pro:-6, rating:-5, note:'你著急地連喊名字,畫面顯得有點手忙腳亂。'}
+       ]}
+    ]},
+  { id:'election', cat:'選舉', icon:'🗳️', title:'選舉開票之夜',
+    lede:'開票之夜節奏很快,數字一直在跳動,稍有不慎就會報錯得票數。',
+    segments:[
+      {type:'alert', highlight:'52%', isWrong:true,
+       line:'「目前甲候選人得票率領先,來到 <mark>52%</mark>。」',
+       clue:'耳機裡有些雜音,你隱約聽到導播說了「剛剛……更新……」幾個字。',
+       trueNote:'正確數字其實是 48%,甲候選人目前是落後,不是領先。'},
+      {type:'crisis',
+       text:'另一位主播在鏡頭外笑場,你們兩個一起入鏡,畫面有點失控。',
+       choices:[
+         {label:'自己穩住表情,繼續播報', composure:-4, pro:7, rating:5, note:'你穩穩地接住場面,顯得比同事專業許多。'},
+         {label:'跟著一起笑出來', composure:1, pro:-3, rating:4, note:'觀眾覺得你們很有默契,但稍嫌不夠專業。'},
+         {label:'瞪同事一眼示意他閉嘴', composure:-3, pro:-6, rating:-3, note:'你的表情被鏡頭捕捉得清清楚楚,網友笑了一整晚。'}
+       ]},
+      {type:'alert', highlight:'183,204 票', isWrong:false,
+       line:'「開票中心傳來消息,乙候選人的得票數為 <mark>183,204 票</mark>。」',
+       clue:'耳機裡導播清楚地說:「這個數字中選會才剛公布,是正確的,放心念。」',
+       trueNote:'這個數字已經確認無誤。'},
+      {type:'crisis',
+       text:'節目尾聲,導播突然說要延長十分鐘,你手上已經沒有稿子了。',
+       choices:[
+         {label:'臨場發揮,總結今晚的局勢重點', composure:-10, pro:10, rating:9, note:'你臨場組織出一段漂亮的總結,連導播都在耳機裡稱讚你。'},
+         {label:'重複念剛剛講過的內容', composure:-3, pro:-4, rating:-2, note:'觀眾開始發現你在重複講一樣的事。'},
+         {label:'直接說請大家轉台看別台', composure:-2, pro:-15, rating:-12, note:'這句話隔天上了熱搜,你被電視台約談。'}
+       ]}
+    ]},
+  { id:'typhoon', cat:'氣象', icon:'🌀', title:'颱風即時特報',
+    lede:'颱風逼近,特報節奏緊湊,數字和路徑預測隨時都在變。',
+    segments:[
+      {type:'alert', highlight:'今晚八點', isWrong:true,
+       line:'「氣象局預測,颱風將於<mark>今晚八點</mark>登陸。」',
+       clue:'窗外的雨勢比預期小很多,感覺不太像颱風要登陸的樣子。',
+       trueNote:'正確的登陸時間其實是凌晨兩點,路徑也有些偏移。'},
+      {type:'crisis',
+       text:'戶外連線的記者在強風中幾乎站不穩,畫面劇烈搖晃。',
+       choices:[
+         {label:'提醒記者注意安全,結束連線', composure:-5, pro:9, rating:8, note:'你第一時間顧及同事安危,觀眾對你好感大增。'},
+         {label:'繼續追問細節,讓他撐著回答', composure:-3, pro:-5, rating:-3, note:'觀眾留言罵你不顧記者安危。'},
+         {label:'自己也緊張到語無倫次', composure:-9, pro:-7, rating:-5, note:'你跟著緊張起來,整段播報顯得慌亂。'}
+       ]},
+      {type:'alert', highlight:'一百戶', isWrong:true,
+       line:'「目前全台停電戶數約為 <mark>一百戶</mark>。」',
+       clue:'耳機裡導播急促地更新:「最新是一萬多戶,數字差很多,請更正!」',
+       trueNote:'正確數字其實是一萬多戶。'},
+      {type:'crisis',
+       text:'直播中警報聲大作,其實是電視台自己的防災警報測試。',
+       choices:[
+         {label:'向觀眾說明這是測試,維持播報', composure:-2, pro:8, rating:6, note:'你冷靜說明狀況,完全沒有影響播報節奏。'},
+         {label:'停頓幾秒,不確定該不該繼續', composure:-6, pro:-2, rating:-1, note:'你猶豫了幾秒,畫面顯得有點空白。'},
+         {label:'以為是真的警報,開始慌張', composure:-10, pro:-8, rating:-6, note:'你整個人慌了起來,觀眾還以為真的出事了。'}
+       ]}
+    ]},
+  { id:'newyear', cat:'特別節目', icon:'🎉', title:'跨年特別節目',
+    lede:'跨年特別節目氣氛輕鬆,但現場狀況一樣不少。',
+    segments:[
+      {type:'alert', highlight:'五萬人', isWrong:true,
+       line:'「今晚跨年晚會預估湧入 <mark>五萬人</mark>。」',
+       clue:'你看著窗外的轉播畫面,人潮看起來比想像中還要多上許多。',
+       trueNote:'正確估計其實是十五萬人,規模比稿子上寫的大得多。'},
+      {type:'crisis',
+       text:'倒數時煙火提前施放,你在鏡頭前講到一半被打斷。',
+       choices:[
+         {label:'順勢帶著觀眾一起倒數慶祝', composure:-2, pro:6, rating:12, note:'你完全不慌,反而順勢炒熱氣氛,成為今晚最棒的畫面。'},
+         {label:'試圖蓋過煙火聲音繼續念稿', composure:-5, pro:-2, rating:-2, note:'你的聲音被煙火蓋過去,觀眾幾乎聽不清楚。'},
+         {label:'停下來一臉錯愕看著煙火', composure:-4, pro:-6, rating:-4, note:'你愣在原地的表情,被截圖瘋傳了一整晚。'}
+       ]},
+      {type:'alert', highlight:'七點', isWrong:false,
+       line:'「特別來賓原定於<mark>七點</mark>抵達現場。」',
+       clue:'耳機裡導播說:「來賓那邊確認過了,七點沒問題。」',
+       trueNote:'這個時間本來就沒有問題。'},
+      {type:'crisis',
+       text:'節目尾聲,你被現場觀眾大合唱的聲音徹底蓋過,幾乎聽不到自己說話。',
+       choices:[
+         {label:'乾脆放下稿子,跟大家一起唱', composure:5, pro:5, rating:10, note:'你放下身段跟著唱,成為今晚最有記憶點的畫面。'},
+         {label:'繼續照稿念,觀眾聽不到你', composure:-3, pro:-3, rating:-3, note:'你的聲音完全被淹沒,畫面顯得很尷尬。'},
+         {label:'要求現場降低音量', composure:-2, pro:-7, rating:-6, note:'你被網友說很掃興,上了新聞。'}
+       ]}
+    ]}
+];
+
+var state={
+  aIdx:0, segIdx:0,
+  composure:70, professionalism:55,
+  showRating:0, showHistory:[]
+};
+
+function startGame(){
+  state={aIdx:0, segIdx:0, composure:70, professionalism:55, showRating:0, showHistory:[]};
+  showScreen('screenAssign');
+  renderAssignIntro();
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});
+  qs('#'+id).classList.add('on');
+}
+
+function renderProgress(){
+  var bar=qs('#progressBar'); bar.innerHTML='';
+  SHOWS.forEach(function(a,i){
+    var el=document.createElement('i');
+    if(i<state.aIdx) el.className='done';
+    else if(i===state.aIdx) el.className='cur';
+    bar.appendChild(el);
+  });
+}
+
+function renderAssignIntro(){
+  renderProgress();
+  var a=SHOWS[state.aIdx];
+  state.segIdx=0;
+  state.showRating=50;
+  qs('#aIcon').textContent=a.icon;
+  qs('#aCat').textContent=a.cat;
+  qs('#aTitle').textContent=a.title;
+  qs('#aLede').textContent=a.lede;
+  qs('#introComposure').textContent=Math.round(state.composure);
+  qs('#introComposureBar').style.width=state.composure+'%';
+  qs('#introPro').textContent=Math.round(state.professionalism);
+  qs('#introProBar').style.width=state.professionalism+'%';
+}
+
+qs('#btnBeginShow').addEventListener('click', function(){
+  showScreen('screenBroadcast');
+  renderSegment();
+});
+
+function updateMeters(){
+  qs('#composureNum').textContent=Math.round(state.composure);
+  qs('#composureBar').style.width=clamp(state.composure,0,100)+'%';
+  qs('#proNum').textContent=Math.round(state.professionalism);
+  qs('#proBar').style.width=clamp(state.professionalism,0,100)+'%';
+  qs('#ratingNum').textContent=Math.round(state.showRating);
+  qs('#ratingBar').style.width=clamp(state.showRating,0,100)+'%';
+}
+
+function renderSegment(){
+  var a=SHOWS[state.aIdx];
+  var seg=a.segments[state.segIdx];
+  qs('#segLabel').textContent='第 '+(state.segIdx+1)+' / '+a.segments.length+' 段';
+  qs('#feedbackBox').hidden=true;
+  qs('#btnNextSeg').hidden=true;
+  updateMeters();
+
+  var alertBlock=qs('#alertBlock'), crisisBlock=qs('#crisisBlock');
+  var grid=qs('#choiceGrid'); grid.innerHTML='';
+
+  if(seg.type==='alert'){
+    alertBlock.hidden=false; crisisBlock.hidden=true;
+    qs('#teleprompterText').innerHTML=seg.line;
+    qs('#clueText').textContent='🎧 '+seg.clue;
+    var opts=[
+      {id:'readAsIs', label:'照稿念,相信原本的數字'},
+      {id:'smoothCorrect', label:'念的時候自然帶過修正後的數字'},
+      {id:'flagLive', label:'口頭告訴觀眾這是剛更正的消息'}
+    ];
+    opts.forEach(function(o){
+      var b=document.createElement('button');
+      b.className='btn choice';
+      b.innerHTML='<b>'+o.label+'</b>';
+      b.addEventListener('click', function(){ resolveAlert(seg,o.id); });
+      grid.appendChild(b);
+    });
+  } else {
+    alertBlock.hidden=true; crisisBlock.hidden=false;
+    qs('#crisisText').textContent=seg.text;
+    seg.choices.forEach(function(c,i){
+      var b=document.createElement('button');
+      b.className='btn choice';
+      b.innerHTML='<b>'+c.label+'</b>';
+      b.addEventListener('click', function(){ resolveCrisis(seg,c); });
+      grid.appendChild(b);
+    });
+  }
+}
+
+function applyDeltas(composureD,proD,ratingD){
+  state.composure=clamp(state.composure+composureD,0,100);
+  state.professionalism=clamp(state.professionalism+proD,0,100);
+  state.showRating=clamp(state.showRating+ratingD,0,100);
+  updateMeters();
+}
+
+function showFeedback(note,composureD,proD,ratingD){
+  qs('#choiceGrid').innerHTML='';
+  var box=qs('#feedbackBox');
+  box.hidden=false;
+  function fmt(v){ return (v>0?'+':'')+v; }
+  function cls(v){ return v>0?'up':(v<0?'down':'flat'); }
+  box.innerHTML='<div>'+note+'</div><div class="delta">'+
+    '<span class="'+cls(composureD)+'">鎮定度 '+fmt(composureD)+'</span>'+
+    '<span class="'+cls(proD)+'">專業度 '+fmt(proD)+'</span>'+
+    '<span class="'+cls(ratingD)+'">收視率 '+fmt(ratingD)+'</span></div>';
+  qs('#btnNextSeg').hidden=false;
+}
+
+function resolveAlert(seg,choiceId){
+  var composureD=0,proD=0,ratingD=0,note='';
+  if(seg.isWrong){
+    if(choiceId==='readAsIs'){ composureD=0; proD=-15; ratingD=-10; note='你照著錯誤的數字念,稍後被觀眾抓包。'+seg.trueNote; }
+    else if(choiceId==='smoothCorrect'){ composureD=-2; proD=12; ratingD=8; note='你很自然地帶過正確數字,觀眾幾乎沒發現有誤。'+seg.trueNote; }
+    else { composureD=-5; proD=8; ratingD=4; note='你直接告訴觀眾這是剛更正的消息,專業但稍微打斷了播報節奏。'+seg.trueNote; }
+  } else {
+    if(choiceId==='readAsIs'){ composureD=0; proD=5; ratingD=3; note='數字本來就沒有問題,你照稿念完全正確。'; }
+    else if(choiceId==='smoothCorrect'){ composureD=-2; proD=-8; ratingD=-5; note='你擅自更正了一個本來沒錯的數字,反而講錯了。'; }
+    else { composureD=-5; proD=-4; ratingD=-2; note='你提醒觀眾這是更正,但數字其實沒有問題,顯得有點大驚小怪。'; }
+  }
+  applyDeltas(composureD,proD,ratingD);
+  showFeedback(note,composureD,proD,ratingD);
+  checkComposureCollapse();
+}
+
+function resolveCrisis(seg,choice){
+  applyDeltas(choice.composure,choice.pro,choice.rating);
+  showFeedback(choice.note,choice.composure,choice.pro,choice.rating);
+  checkComposureCollapse();
+}
+
+var collapsed=false;
+function checkComposureCollapse(){
+  collapsed = state.composure<=5;
+}
+
+qs('#btnNextSeg').addEventListener('click', function(){
+  if(collapsed){
+    collapsed=false;
+    endShow(true);
+    return;
+  }
+  state.segIdx++;
+  var a=SHOWS[state.aIdx];
+  if(state.segIdx>=a.segments.length){ endShow(false); }
+  else { renderSegment(); }
+});
+
+function gradeFor(score){
+  if(score>=90) return {g:'S', t:'收視率衝頂,臨危不亂,是觀眾心中的金牌主播。'};
+  if(score>=80) return {g:'A', t:'表現亮眼,幾次意外都處理得很漂亮。'};
+  if(score>=68) return {g:'B', t:'整體穩健,偶爾還是會慌一下。'};
+  if(score>=55) return {g:'C', t:'勉強撐過這一場,觀眾緣還有進步空間。'};
+  if(score>=40) return {g:'D', t:'好幾個環節都出了狀況,導播臉色很難看。'};
+  return {g:'F', t:'這場直播大概會被剪成笑話合輯在網路上流傳。'};
+}
+
+function endShow(wasCollapse){
+  var a=SHOWS[state.aIdx];
+  if(wasCollapse){
+    state.showRating=state.showRating*0.5;
+    state.composure=20;
+  }
+  var score = state.showRating*0.5 + state.professionalism*0.3 + state.composure*0.2;
+  var g=gradeFor(score);
+  state.showHistory.push({title:a.title, rating:state.showRating, score:score});
+
+  qs('#showModalTag').textContent = wasCollapse ? '提前下播' : '下播';
+  qs('#showModalTitle').textContent='《'+a.title+'》播畢';
+  qs('#showModalGrade').textContent=g.g;
+  qs('#showModalNote').textContent = (wasCollapse ? '你在鏡頭前愣住說不出話,導播緊急切到廣告,今晚提前結束直播。' : '') + g.t;
+  qs('#showRating').textContent=Math.round(state.showRating);
+  qs('#showPro').textContent=Math.round(state.professionalism);
+  qs('#showModal').hidden=false;
+}
+
+qs('#btnShowNext').addEventListener('click', function(){
+  qs('#showModal').hidden=true;
+  state.aIdx++;
+  if(state.aIdx>=SHOWS.length){ showFinal(); }
+  else { showScreen('screenAssign'); renderAssignIntro(); }
+});
+
+function showFinal(){
+  renderProgress();
+  var n=state.showHistory.length;
+  var avgRating=Math.round(state.showHistory.reduce(function(s,h){return s+h.rating},0)/n);
+  var avgScore=state.showHistory.reduce(function(s,h){return s+h.score},0)/n;
+  var g=gradeFor(avgScore);
+
+  qs('#finalGrade').textContent=g.g;
+  qs('#finalLine').textContent=g.t;
+  qs('#statRating').textContent=avgRating+'%';
+  qs('#statPro').textContent=Math.round(state.professionalism);
+  qs('#statComposure').textContent=Math.round(state.composure);
+  qs('#statShows').textContent=n;
+
+  showScreen('screenEnd');
+}
+
+qs('#btnReplay').addEventListener('click', startGame);
+qs('#btnStart').addEventListener('click', startGame);
+
+})();
+</script>
+</body>
+</html>
