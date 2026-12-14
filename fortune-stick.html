@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>求籤問事</title>
+<meta name="claude:search" content="廟宇抽籤求籤模擬小遊戲。玩家先默想想問的事(事業、感情、財運、健康、考試),搖晃籤筒抽出一支籤,再擲筊請示神明是否應驗——聖筊才能看籤詩,笑筊要再擲一次,怒筊要重新抽籤。抽中後會看到原創的四句古風籤詩、上上籤到下下籤的籤運等第,以及各方面的白話解籤。畫面是暗紅配金色的廟宇夜晚風格,帶搖籤筒與擲筊動畫,並記錄本次抽籤歷史。也可稱為籤詩占卜遊戲、擲筊遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#1a0d0a; --bg2:#230f0c; --panel:#2a140f; --panel2:#331a13;
+  --line:#4a2a1f; --txt:#f5e9dd; --sub:#c9a88f; --dim:#8a6753;
+  --gold:#e8b94d; --gold2:#f7d586; --red:#c0392b; --red2:#e0564a;
+  --jade:#4a9d82; --blue:#5b8fc9; --orange:#d9873a; --deepred:#9c2b22;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse 700px 400px at 50% -10%, rgba(232,185,77,.1), transparent),
+    var(--bg);
+  color:var(--txt);
+  font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+}
+img{max-width:100%}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0 0 .4em; text-wrap:balance; font-family:"Noto Serif TC",serif}
+.mono{font-family:"Space Mono",monospace}
+.wrap{max-width:680px; margin:0 auto; padding:28px 0 60px}
+.btn{
+  appearance:none; border:1px solid var(--line); background:var(--panel2); color:var(--txt);
+  padding:12px 18px; border-radius:10px; font:600 14px "Noto Sans TC",sans-serif; cursor:pointer; transition:.15s;
+}
+.btn:hover{border-color:var(--gold); transform:translateY(-1px)}
+.btn:disabled{opacity:.4; cursor:not-allowed; transform:none}
+.btn.primary{background:linear-gradient(135deg,var(--gold),#b8872f); color:#2a1605; border:none; font-weight:700}
+.btn.ghost{background:transparent}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px}
+.tag{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.06em; padding:3px 10px; border-radius:999px; background:var(--panel2); color:var(--sub); border:1px solid var(--line)}
+.center{display:flex; justify-content:center}
+
+.hero{text-align:center; padding:14px 0 6px}
+.hero .kicker{color:var(--gold2); font:700 12px "Space Mono",monospace; letter-spacing:.14em; text-transform:uppercase}
+.hero h1{font-size:clamp(30px,8vw,42px); font-weight:900; margin-top:8px}
+.hero p{color:var(--sub); max-width:480px; margin:10px auto 0}
+
+.aspect-pick{display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:9px; margin:18px 0}
+.aspect-btn{padding:14px 8px; text-align:center; font-size:13px}
+.aspect-btn.sel{border-color:var(--gold); background:rgba(232,185,77,.15); color:var(--gold2)}
+.aspect-btn .ic{display:block; font-size:22px; margin-bottom:4px}
+
+.screen{display:none}
+.screen.on{display:block}
+
+/* ---- shake screen ---- */
+.shrine{text-align:center; padding:10px 0 4px}
+.tube-wrap{display:flex; justify-content:center; margin:18px 0 10px}
+.tube{position:relative; width:120px; height:160px}
+.tube .cup{
+  position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:100px; height:90px; border-radius:10px 10px 30px 30px;
+  background:linear-gradient(160deg,#8a3a1f,#5c2411);
+  border:3px solid #3d1a0c; box-shadow:0 10px 24px rgba(0,0,0,.5);
+}
+.tube .stick{
+  position:absolute; bottom:40px; width:8px; height:120px; border-radius:3px;
+  background:linear-gradient(180deg,#e8d9a8,#c9b06a);
+  border:1px solid #8a7334; left:50%;
+}
+.tube.shaking{animation:shake .25s infinite}
+@keyframes shake{
+  0%{transform:rotate(0deg)}
+  25%{transform:rotate(-6deg)}
+  75%{transform:rotate(6deg)}
+  100%{transform:rotate(0deg)}
+}
+.tube .stick.fly{animation:fly-out .6s ease-out forwards}
+@keyframes fly-out{
+  to{ transform: translate(var(--fx,40px), -140px) rotate(25deg); opacity:0; }
+}
+.shake-count{font:700 13px "Space Mono",monospace; color:var(--sub); margin-top:6px}
+
+/* ---- jiao (moon blocks) ---- */
+.jiao-row{display:flex; justify-content:center; gap:18px; margin:20px 0}
+.jiao{
+  width:58px; height:92px; border-radius:50% 50% 45% 45% / 60% 60% 40% 40%;
+  display:flex; align-items:center; justify-content:center; font-size:26px;
+  transition:transform .4s;
+}
+.jiao.flat{background:linear-gradient(160deg,#d9444a,#9c2b22); color:#2a0b08}
+.jiao.round{background:linear-gradient(160deg,#5c2411,#3d1a0c); color:#caa978}
+.jiao.spin{animation:jiaospin .7s ease-out}
+@keyframes jiaospin{
+  0%{transform:rotateX(0deg)}
+  50%{transform:rotateX(540deg)}
+  100%{transform:rotateX(720deg)}
+}
+.jiao-result{text-align:center; margin:14px 0; min-height:60px}
+.jiao-result .label{font:900 20px "Noto Serif TC",serif}
+.jiao-result .label.good{color:var(--gold2)}
+.jiao-result .label.laugh{color:var(--blue)}
+.jiao-result .label.angry{color:var(--red2)}
+
+/* ---- reveal ---- */
+.ticketnum{text-align:center; margin-bottom:6px}
+.ticketnum .no{font:900 44px "Space Mono",monospace; color:var(--gold2)}
+.gradebadge{display:inline-block; padding:5px 16px; border-radius:999px; font:700 14px "Noto Serif TC",serif; margin-top:4px}
+.g-supreme{background:rgba(232,185,77,.2); color:var(--gold2); border:1px solid rgba(232,185,77,.5)}
+.g-upper{background:rgba(74,157,130,.2); color:#8fd8bc; border:1px solid rgba(74,157,130,.5)}
+.g-mid{background:rgba(91,143,201,.2); color:#a6c9ee; border:1px solid rgba(91,143,201,.5)}
+.g-lower{background:rgba(217,135,58,.2); color:#f0ad6b; border:1px solid rgba(217,135,58,.5)}
+.g-worst{background:rgba(192,57,43,.22); color:#f08478; border:1px solid rgba(192,57,43,.5)}
+
+.poem-title{text-align:center; font-size:19px; font-weight:700; margin:12px 0 10px; color:var(--gold2)}
+.poem-box{
+  background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:20px;
+  text-align:center; font-family:"Noto Serif TC",serif; font-size:18px; line-height:2.1; color:#f0e4d4;
+}
+.summary-box{margin-top:14px; padding:12px 14px; border-radius:10px; background:var(--panel2); border:1px solid var(--line); font-size:13.5px}
+
+.aspect-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; margin-top:14px}
+.aspect-card{padding:12px 14px; border-radius:10px; background:var(--panel2); border:1px solid var(--line); font-size:13px}
+.aspect-card.focus{border-color:var(--gold); background:rgba(232,185,77,.1)}
+.aspect-card .h{font-weight:700; margin-bottom:4px; color:var(--gold2); display:flex; align-items:center; gap:6px}
+
+.history{margin-top:22px}
+.history h3{font-size:14px; color:var(--sub); font-family:"Noto Sans TC",sans-serif}
+.hist-row{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; background:var(--panel2); border:1px solid var(--line); margin-bottom:6px; font-size:12.5px}
+.hist-row .hn{font:700 13px "Space Mono",monospace; color:var(--gold2); width:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <section id="screenStart" class="screen on">
+    <div class="hero">
+      <div class="kicker">心誠則靈</div>
+      <h1 style="margin-top:8px">求籤問事</h1>
+      <p>點一炷心香,靜下心來想想你要問的事。搖一搖籤筒,擲筊請示神明——聖筊應允,才能看見籤詩揭曉的答案。</p>
+    </div>
+    <div class="card">
+      <p style="color:var(--sub); margin-top:0">這次想請示的是哪方面的事?</p>
+      <div class="aspect-pick" id="aspectPick"></div>
+      <div class="center"><button class="btn primary" id="btnStart">🙏 開始抽籤</button></div>
+    </div>
+  </section>
+
+  <!-- SHAKE -->
+  <section id="screenShake" class="screen">
+    <div class="card shrine">
+      <span class="tag" id="askedTag">所問之事:—</span>
+      <div class="tube-wrap">
+        <div class="tube" id="tube">
+          <div class="cup"></div>
+        </div>
+      </div>
+      <div class="shake-count" id="shakeCount">搖晃次數:0</div>
+      <p style="color:var(--sub); margin:10px 0 4px">雙手持籤筒,誠心搖晃,直到籤枝落下。</p>
+      <div class="center" style="margin-top:14px">
+        <button class="btn primary" id="btnShake">🙌 搖籤筒</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- JIAO -->
+  <section id="screenJiao" class="screen">
+    <div class="card" style="text-align:center">
+      <span class="tag">抽到第 <span id="jiaoNum">—</span> 支籤</span>
+      <h2 style="margin-top:12px">擲筊請示</h2>
+      <p style="color:var(--sub)">請示神明:這支籤,是不是要給我的答案?</p>
+      <div class="jiao-row">
+        <div class="jiao flat" id="jiao1">☾</div>
+        <div class="jiao round" id="jiao2">☽</div>
+      </div>
+      <div class="jiao-result" id="jiaoResult"></div>
+      <div class="center"><button class="btn primary" id="btnThrowJiao">🪙 擲筊</button></div>
+      <div class="center" style="margin-top:10px"><button class="btn ghost" id="btnJiaoNext" hidden>繼續 →</button></div>
+    </div>
+  </section>
+
+  <!-- REVEAL -->
+  <section id="screenReveal" class="screen">
+    <div class="card">
+      <div class="ticketnum">
+        <div class="no" id="revealNum">—</div>
+        <span class="gradebadge" id="revealGrade">—</span>
+      </div>
+      <div class="poem-title" id="revealTitle">—</div>
+      <div class="poem-box" id="revealPoem"></div>
+      <div class="summary-box" id="revealSummary"></div>
+      <div class="aspect-grid" id="aspectGrid"></div>
+      <div class="center" style="margin-top:18px">
+        <button class="btn primary" id="btnAgain">🎋 再抽一次</button>
+      </div>
+      <div class="history" id="historyBlock" hidden>
+        <h3>本次抽籤紀錄</h3>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+var qs=function(s){return document.querySelector(s)};
+var rand=function(){return Math.random()};
+var pick=function(arr){return arr[Math.floor(rand()*arr.length)]};
+
+var ASPECTS=[
+  {id:'career', label:'事業', icon:'💼'},
+  {id:'love', label:'感情', icon:'💗'},
+  {id:'money', label:'財運', icon:'💰'},
+  {id:'health', label:'健康', icon:'🌿'},
+  {id:'exam', label:'考試', icon:'📖'},
+  {id:'general', label:'綜合運勢', icon:'🔮'}
+];
+
+var GRADE_CLASS={'上上籤':'g-supreme','上籤':'g-upper','中籤':'g-mid','下籤':'g-lower','下下籤':'g-worst'};
+
+var STICKS=[
+  {num:1, grade:'上上籤', title:'旭日東昇', poem:['一輪紅日破雲開','萬里晴光照吉來','舊事如煙隨風散','新程從此樂悠哉'],
+   summary:'時來運轉,諸事皆宜,是收穫耕耘的時刻。',
+   aspects:{career:'眼前的努力終將被看見,升遷或新機會近在眼前。',love:'感情穩定加溫,單身者有望遇見心動對象。',money:'正財偏財皆旺,適合展開新的投資或計畫。',health:'氣色紅潤,精神飽滿,維持作息即可。',exam:'準備充分,放膽應試,實力會完整發揮。'}},
+  {num:2, grade:'上上籤', title:'喜鵲登梅', poem:['喜鵲枝頭報好音','梅花含笑意偏深','親朋齊賀添新喜','莫道前途少知音'],
+   summary:'好消息將至,人際關係為你帶來助力。',
+   aspects:{career:'貴人出現,團隊合作能讓你事半功倍。',love:'有緣人經親友介紹出現,值得把握。',money:'有意外之財,但宜與人分享共享其利。',health:'身體無大礙,留意家人健康小細節。',exam:'有人指點迷津,讀書方向會更明確。'}},
+  {num:3, grade:'上上籤', title:'魚躍龍門', poem:['錦鯉一躍過龍門','水闊天高任我奔','莫嫌此刻猶未達','轉眼功成拜上尊'],
+   summary:'突破現狀、躍升階層的大吉之籤,適合主動爭取。',
+   aspects:{career:'適合爭取升遷、轉職或提出新企劃,成功機會高。',love:'關係將有突破性進展,適合主動告白或求婚。',money:'投資報酬可期,但勿因得意而過度冒險。',health:'體能狀態佳,適合挑戰新的運動項目。',exam:'實力與運氣兼具,可望突破個人紀錄。'}},
+  {num:4, grade:'上上籤', title:'花開並蒂', poem:['並蒂花開兩相宜','春風十里總相知','今朝攜手同心願','他日榮華共一枝'],
+   summary:'合作與團圓之籤,適合與人共謀大事。',
+   aspects:{career:'合夥或團隊合作能創造加乘效果。',love:'關係圓滿,已有伴侶者宜計畫共同目標。',money:'合資合股有利,單打獨鬥反而吃力。',health:'宜與親友相伴運動,心情愉悅帶動體質。',exam:'讀書會或共學效果顯著,勝過獨自苦讀。'}},
+  {num:5, grade:'上上籤', title:'青雲直上', poem:['平地一聲春雷動','青雲直上任翱翔','十年寒窗今朝報','莫道功名在渺茫'],
+   summary:'長期努力終見回報,適合在此刻收割成果。',
+   aspects:{career:'過去的累積將化為具體的成就與肯定。',love:'誠懇付出會被對方看見,感情修成正果。',money:'長期投資或儲蓄開始展現效益。',health:'調養多時的身體逐漸恢復元氣。',exam:'多年苦讀終將開花結果,榜上有名。'}},
+
+  {num:6, grade:'上籤', title:'風平浪靜', poem:['江上風平浪亦靜','一舟緩緩向前行','不須急槳爭先後','自有順流送客程'],
+   summary:'穩中求進之籤,不急不躁反而能順利達成目標。',
+   aspects:{career:'按部就班推進,不宜操之過急。',love:'感情發展平穩,順其自然即可。',money:'收支穩定,適合中長期規劃而非短線操作。',health:'整體狀況平穩,維持規律作息為宜。',exam:'穩紮穩打,按計畫複習即可應付自如。'}},
+  {num:7, grade:'上籤', title:'柳暗花明', poem:['山重水複疑無路','忽見柳陰一徑通','莫為眼前愁霧擾','轉身便是豁然中'],
+   summary:'困境中將出現轉機,堅持下去必有出路。',
+   aspects:{career:'看似卡關的計畫,換個角度就能找到解法。',love:'誤會終將化解,關係將有轉機。',money:'一時周轉困難,但很快會有緩解的管道。',health:'不適的症狀將逐漸好轉,勿過度焦慮。',exam:'原本不理解的難題,會突然想通關鍵。'}},
+  {num:8, grade:'上籤', title:'雙燕歸巢', poem:['雙燕翩翩歸舊巢','啣泥築屋樂陶陶','遠行之人終有信','闔家團聚樂逍遙'],
+   summary:'團圓、歸位之籤,久候之事將有回音。',
+   aspects:{career:'外派或遠行的工作機會,適合考慮返鄉發展。',love:'久未聯絡的對象將重新出現。',money:'延遲已久的款項或回饋終將入帳。',health:'多留意居家環境,調整生活步調。',exam:'複習舊教材比學習新內容更有效益。'}},
+  {num:9, grade:'上籤', title:'春筍破土', poem:['一夜春雷動地來','嫩筍破土見天開','莫笑幼苗根尚淺','他日成林蔽日哉'],
+   summary:'新計畫、新開始的吉籤,萬事起頭雖難但前景可期。',
+   aspects:{career:'適合開啟新專案或新事業,初期需要耐心。',love:'新戀情剛萌芽,宜溫柔對待慢慢培養。',money:'小額投資或副業收入將逐漸成長。',health:'養成新的運動或飲食習慣,效果會慢慢顯現。',exam:'新的讀書方法初期生疏,堅持下去會上手。'}},
+  {num:10, grade:'上籤', title:'寶劍出鞘', poem:['寶劍塵封十年整','今朝出鞘露鋒芒','是非曲直終能辨','正氣凜然勝萬方'],
+   summary:'適合挺身而出、據理力爭的籤,正義終將得到伸張。',
+   aspects:{career:'適合在會議中勇敢表達意見,專業會被認可。',love:'若有誤解,坦誠溝通比隱忍更有效。',money:'該討的債、該爭取的權益,此時適合處理。',health:'久拖未解決的問題,宜積極就醫處理。',exam:'擅長的科目會是致勝關鍵,發揮強項。'}},
+  {num:11, grade:'上籤', title:'孤雁覓群', poem:['孤雁南飛暫離群','一聲長唳破雲聞','莫愁此刻無伴侶','前方自有舊雁尋'],
+   summary:'暫時的孤單是為了迎接更好的相聚,耐心等待。',
+   aspects:{career:'獨立作業雖辛苦,但能證明自己的能力。',love:'單身者宜先充實自己,緣份自然會靠近。',money:'獨資經營暫時辛苦,但基礎會打得更穩。',health:'適度獨處休息,調整身心步調。',exam:'自學階段較孤獨,但成果會相對紮實。'}},
+  {num:12, grade:'上籤', title:'錦上添花', poem:['本是尋常一段路','忽逢貴客贈錦衣','錦上添花原有數','莫忘初心莫自棄'],
+   summary:'本就順利的事會錦上添花,但切記不可得意忘形。',
+   aspects:{career:'現有的成績將再添佳績,但需保持謙遜。',love:'穩定的關係會有驚喜加分,如求婚或喜訊。',money:'原有收入外再添額外收穫,宜妥善規劃。',health:'體質底子不錯,適合更上一層樓的鍛鍊。',exam:'基礎穩固者此時衝刺,成績將更上層樓。'}},
+  {num:13, grade:'上籤', title:'清泉石上', poem:['清泉石上自潺潺','不與濁流爭一班','守得雲開真性在','終教明月照人間'],
+   summary:'堅守本心、不隨波逐流者,終將被看見價值。',
+   aspects:{career:'堅持自己的專業與原則,終會獲得認同。',love:'真誠對待勝過表面迎合,對方會感受到用心。',money:'不貪快錢、穩健理財者將安然度過波動。',health:'維持簡單規律的生活,勝過複雜的養生法。',exam:'紮實的基本功比臨時抱佛腳更能致勝。'}},
+
+  {num:14, grade:'中籤', title:'霧鎖重山', poem:['重山疊嶂霧初生','前路微茫看未明','且緩腳步觀其變','風定雲開路自清'],
+   summary:'情勢尚未明朗,不宜躁進,靜觀其變為上策。',
+   aspects:{career:'計畫細節尚未成熟,建議再多蒐集資訊。',love:'對方心意還不明確,先別急著表態。',money:'投資時機未到,持有現金觀望較安全。',health:'小毛病看似不嚴重,但建議安排檢查確認。',exam:'準備進度尚有不足,建議重新檢視讀書計畫。'}},
+  {num:15, grade:'中籤', title:'風雨同舟', poem:['一葉扁舟遇驟雨','同心協力渡難關','莫因風浪生怨懟','雨過天晴見笑顏'],
+   summary:'眼前有些辛苦,但與人同心協力能一起度過。',
+   aspects:{career:'團隊士氣低落,此時更需要互相扶持。',love:'關係正經歷考驗,溝通與耐心是關鍵。',money:'短期支出較多,量入為出度過這段時間。',health:'近期壓力較大,留意休息與情緒調節。',exam:'進度落後莫慌張,找同學互相協助複習。'}},
+  {num:16, grade:'中籤', title:'鏡花水月', poem:['鏡中花影水中月','看似分明實虛懸','莫把虛幻當真實','踏實方能見真天'],
+   summary:'眼前看似美好的事物可能並非實際如此,宜多查證。',
+   aspects:{career:'外表誘人的機會,建議多方查證條件再決定。',love:'對方給的承諾,宜觀察實際行動而非言語。',money:'看似穩賺的投資機會,務必查清楚風險。',health:'檢查數字看似正常,但身體感受更重要,勿輕忽。',exam:'自我感覺良好不代表實力足夠,宜模擬測驗驗證。'}},
+  {num:17, grade:'中籤', title:'秋蟬鳴樹', poem:['秋蟬鳴盡樹梢頭','聲聲催人惜眼前','莫待葉落方知悔','及時把握正當前'],
+   summary:'時機有限,該把握的事情不宜再拖延。',
+   aspects:{career:'猶豫不決的決定,該是做出選擇的時候了。',love:'曖昧關係不宜再拖,適合主動確認心意。',money:'該停損或該獲利了結的,此時該做決定。',health:'該戒除的習慣,此刻動手比繼續拖延更好。',exam:'剩餘時間有限,挑重點複習勝過面面俱到。'}},
+  {num:18, grade:'中籤', title:'渡口待舟', poem:['渡口徘徊望遠帆','舟遲未至莫心煩','耐心等候終有渡','莫因心急誤時間'],
+   summary:'等待雖然磨人,但時機未到不宜強求。',
+   aspects:{career:'面試或提案結果尚未公布,耐心等待即可。',love:'告白或求婚的時機尚未成熟,可再觀察。',money:'資金尚在周轉,莫因心急而做出倉促決定。',health:'治療或調養需要時間,勿因求快而換方法。',exam:'成績公布尚需時日,此時應把握時間複習其他科目。'}},
+  {num:19, grade:'中籤', title:'十字路口', poem:['歧路紛紛立十字','東西南北費思量','靜心細辨來時意','自有方向在心上'],
+   summary:'面臨抉擇的時刻,建議靜下心來傾聽自己的真實想法。',
+   aspects:{career:'兩個機會難以取捨時,先釐清自己真正重視的價值。',love:'在兩段關係或去留之間猶豫,問問自己真正想要什麼。',money:'多個投資選項難抉擇,先評估自己能承受的風險。',health:'多種治療方式選擇困難,建議諮詢專業意見。',exam:'選填志願猶豫不決,依興趣與長期規劃做決定。'}},
+  {num:20, grade:'中籤', title:'舊井新泉', poem:['舊井塵封多少年','一朝疏浚泉又鮮','莫嫌根基非新造','修舊如新亦向前'],
+   summary:'與其追求全新開始,不如重新整理既有的資源。',
+   aspects:{career:'與其轉職不如先盤點現有技能,或許有新發展。',love:'與其尋覓新對象,不如先修復現有關係的裂痕。',money:'舊有的資產或人脈,整理後可能帶來新機會。',health:'調整既有的生活習慣,比追求新療法更實際。',exam:'複習舊筆記比購買新教材更有效率。'}},
+  {num:21, grade:'中籤', title:'夜行燃燭', poem:['夜行無月燃一燭','微光雖小照前途','莫嘆四周皆昏暗','一步一光自能扶'],
+   summary:'眼前資源有限,但只要持續前進就能看見成果。',
+   aspects:{career:'資源不多的小專案,踏實執行也能累積成績。',love:'關係發展緩慢,但只要用心經營仍有進展。',money:'收入不豐但穩定成長,持續儲蓄終見成效。',health:'恢復的速度不快,但只要持續調養就會好轉。',exam:'進步幅度不大,但累積下來成績會逐步提升。'}},
+  {num:22, grade:'中籤', title:'潮起潮落', poem:['潮來潮去自有時','漲落之間莫強持','順勢而為觀天意','盈虧皆是自然姿'],
+   summary:'事物有起有落是常態,學會順勢而為比對抗更重要。',
+   aspects:{career:'景氣或業績有波動屬正常,不必過度恐慌。',love:'感情濃淡起伏是常態,不必為一時冷淡而焦慮。',money:'市場有漲有跌,長期布局勝過短期追逐。',health:'體力有高低起伏,順應身體狀況調整步調。',exam:'考試成績本有波動,不必因一次失常而氣餒。'}},
+
+  {num:23, grade:'下籤', title:'風雨將至', poem:['烏雲漸聚風漸起','行人宜早覓歸程','此時莫作遠行計','且待雲收日自明'],
+   summary:'近期不宜躁進或做重大決定,宜保守行事。',
+   aspects:{career:'暫緩簽約或重大投資,多觀察情勢再行動。',love:'關係中恐有誤會發生,宜謹言慎行避免衝突。',money:'不宜貿然投入大筆資金,留意現金流。',health:'留意天氣變化對身體的影響,避免過度勞累。',exam:'心浮氣躁容易影響表現,宜放慢腳步穩住心態。'}},
+  {num:24, grade:'下籤', title:'荊棘叢生', poem:['前路荊棘叢中生','欲速而行恐纏身','不如緩步細辨路','繞道而行亦可行'],
+   summary:'直接硬闖恐遇阻礙,不妨考慮換個方式解決問題。',
+   aspects:{career:'原訂計畫阻力較大,考慮調整策略或尋求協助。',love:'直來直往容易起衝突,宜換個溝通方式。',money:'原本的財務計畫遇到阻礙,考慮備案。',health:'治療過程可能不如預期順利,宜尋求第二意見。',exam:'原本的讀書方法效果不彰,考慮調整策略。'}},
+  {num:25, grade:'下籤', title:'孤舟夜泊', poem:['孤舟夜泊寒江岸','四顧無人自嗟歎','莫因一時無知己','明朝自有渡江伴'],
+   summary:'眼前感到孤立無援,但這只是暫時的狀態。',
+   aspects:{career:'感覺孤軍奮戰,不妨主動尋求同事或主管協助。',love:'單身者此時機緣未到,不宜強求。',money:'資金周轉較為孤立無援,考慮尋求專業諮詢。',health:'身心感到疲憊低落,適時向親友傾訴。',exam:'讀書感到孤單辛苦,可嘗試加入讀書會。'}},
+  {num:26, grade:'下籤', title:'落花流水', poem:['落花隨水向東流','欲攬無從枉自愁','已去之事休再戀','且將新芽向陽抽'],
+   summary:'已經過去的事物不易挽回,放下才能迎接新的開始。',
+   aspects:{career:'已經失去的機會不必強求,把握下一個機會更實際。',love:'無法挽回的關係,宜學習放下向前看。',money:'已虧損的投資,停損止血比加碼攤平更明智。',health:'已造成的傷害需要時間修復,勿急於求成。',exam:'已經考過的科目不必糾結,專注後續準備。'}},
+  {num:27, grade:'下籤', title:'暗室尋燈', poem:['暗室無燈摸索行','一時失路莫心驚','靜心細辨牆上影','終見微光透縫明'],
+   summary:'眼前狀況混亂不明,保持冷靜才能找到出路。',
+   aspects:{career:'工作方向感到迷茫時,先停下來釐清優先順序。',love:'對彼此的心意感到困惑,建議找時間好好談清楚。',money:'財務狀況不透明時,建議仔細檢視帳目。',health:'症狀原因不明時,建議多方檢查確認病因。',exam:'不清楚考試方向時,建議請教老師或學長姐。'}},
+  {num:28, grade:'下籤', title:'逆水行舟', poem:['逆水行舟進亦難','一篙鬆懈便倒還','唯有咬牙撐到底','方見灘頭船靠岸'],
+   summary:'目前處境辛苦,但撐過這段逆境就能看見成果。',
+   aspects:{career:'現階段壓力大、進度慢,但堅持下去終會有成績。',love:'關係需要雙方共同努力維持,一方鬆懈便容易生變。',money:'收支吃緊需要撐過一段時間,切勿半途而廢。',health:'復健或調養過程辛苦,持之以恆才會見效。',exam:'進度落後需要加倍努力,放棄就真的來不及了。'}},
+
+  {num:29, grade:'下下籤', title:'寒冬枯木', poem:['寒冬枯木立荒丘','葉落枝枯未肯休','莫道生機從此絕','春來自有再抽頭'],
+   summary:'目前處境艱難,但這並非終點,蟄伏之後仍有轉機。',
+   aspects:{career:'眼前的挫敗不代表永久失敗,調整腳步後再出發。',love:'關係可能面臨結束,但這也是重新認識自己的機會。',money:'近期財務壓力大,宜先求穩、減少非必要支出。',health:'身體狀況較為虛弱,務必正視症狀盡早就醫。',exam:'成績不理想時,先檢討方法而非否定自己。'}},
+  {num:30, grade:'下下籤', title:'危牆將傾', poem:['危牆欲傾風又急','行人至此宜遠離','莫戀原地貪小利','退後一步保安居'],
+   summary:'此籤提醒應以退為進,此刻不宜冒險,保守才是上策。',
+   aspects:{career:'不穩定的合作或投資機會,建議暫時觀望或退出。',love:'若關係中已出現警訊,應正視問題而非勉強維持。',money:'高風險的投資或借貸,此時務必謹慎評估,寧可少賺也別冒進。',health:'若身體已出現明顯警訊,應立即就醫,勿輕忽拖延。',exam:'若方向明顯偏離目標,及早調整比硬撐到底更重要。'}}
+];
+
+var state={ focusAspect:'general', shakeClicks:0, shakeTarget:0, curStickNum:null, jiaoBusy:false, history:[] };
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});
+  qs('#'+id).classList.add('on');
+}
+
+function renderAspectPick(){
+  var box=qs('#aspectPick'); box.innerHTML='';
+  ASPECTS.forEach(function(a){
+    var b=document.createElement('button');
+    b.className='btn aspect-btn'+(state.focusAspect===a.id?' sel':'');
+    b.innerHTML='<span class="ic">'+a.icon+'</span>'+a.label;
+    b.addEventListener('click', function(){
+      state.focusAspect=a.id;
+      renderAspectPick();
+    });
+    box.appendChild(b);
+  });
+}
+renderAspectPick();
+
+qs('#btnStart').addEventListener('click', function(){
+  var a=ASPECTS.find(function(x){return x.id===state.focusAspect});
+  qs('#askedTag').textContent='所問之事:'+a.label;
+  resetTube();
+  showScreen('screenShake');
+});
+
+function resetTube(){
+  state.shakeClicks=0;
+  state.shakeTarget=3+Math.floor(rand()*3); // 3~5
+  qs('#shakeCount').textContent='搖晃次數:0';
+  var tube=qs('#tube');
+  tube.classList.remove('shaking');
+  var old=tube.querySelector('.stick'); if(old) old.remove();
+  qs('#btnShake').disabled=false;
+  qs('#btnShake').textContent='🙌 搖籤筒';
+}
+
+qs('#btnShake').addEventListener('click', function(){
+  state.shakeClicks++;
+  qs('#shakeCount').textContent='搖晃次數:'+state.shakeClicks;
+  var tube=qs('#tube');
+  tube.classList.add('shaking');
+  setTimeout(function(){ tube.classList.remove('shaking'); }, 230);
+
+  if(state.shakeClicks>=state.shakeTarget){
+    qs('#btnShake').disabled=true;
+    state.curStickNum = 1+Math.floor(rand()*STICKS.length);
+    var stick=document.createElement('div');
+    stick.className='stick fly';
+    stick.style.setProperty('--fx', (20+Math.floor(rand()*40))+'px');
+    tube.appendChild(stick);
+    setTimeout(function(){
+      qs('#jiaoNum').textContent=state.curStickNum;
+      resetJiao();
+      showScreen('screenJiao');
+    }, 700);
+  }
+});
+
+function resetJiao(){
+  qs('#jiaoResult').innerHTML='';
+  qs('#btnThrowJiao').hidden=false;
+  qs('#btnThrowJiao').disabled=false;
+  qs('#btnJiaoNext').hidden=true;
+  state.jiaoBusy=false;
+}
+
+qs('#btnThrowJiao').addEventListener('click', function(){
+  if(state.jiaoBusy) return;
+  state.jiaoBusy=true;
+  qs('#btnThrowJiao').disabled=true;
+  var j1=qs('#jiao1'), j2=qs('#jiao2');
+  j1.classList.remove('spin'); j2.classList.remove('spin');
+  void j1.offsetWidth;
+  j1.classList.add('spin'); j2.classList.add('spin');
+
+  var roll=rand();
+  var outcome = roll<0.5 ? 'good' : (roll<0.75 ? 'laugh' : 'angry');
+
+  setTimeout(function(){
+    var box=qs('#jiaoResult');
+    if(outcome==='good'){
+      box.innerHTML='<div class="label good">🌗🌓 聖筊</div><div style="color:var(--sub); margin-top:6px">神明應允,這支籤就是給你的答案。</div>';
+      qs('#btnJiaoNext').textContent='看籤詩 →';
+    } else if(outcome==='laugh'){
+      box.innerHTML='<div class="label laugh">🌕🌕 笑筊</div><div style="color:var(--sub); margin-top:6px">神明似乎還在考慮,再誠心擲一次筊吧。</div>';
+      qs('#btnJiaoNext').textContent='再擲一次 →';
+    } else {
+      box.innerHTML='<div class="label angry">🌑🌑 怒筊</div><div style="color:var(--sub); margin-top:6px">這支籤不是神明要給你的答案,重新抽一支吧。</div>';
+      qs('#btnJiaoNext').textContent='重新抽籤 →';
+    }
+    qs('#btnThrowJiao').hidden=true;
+    qs('#btnJiaoNext').hidden=false;
+    qs('#btnJiaoNext').dataset.outcome=outcome;
+    state.jiaoBusy=false;
+  }, 750);
+});
+
+qs('#btnJiaoNext').addEventListener('click', function(){
+  var outcome=qs('#btnJiaoNext').dataset.outcome;
+  if(outcome==='good'){
+    revealStick(state.curStickNum);
+  } else if(outcome==='laugh'){
+    resetJiao();
+  } else {
+    resetTube();
+    showScreen('screenShake');
+  }
+});
+
+function gradeClass(g){ return GRADE_CLASS[g]||'g-mid'; }
+
+function revealStick(num){
+  var s=STICKS.find(function(x){return x.num===num});
+  qs('#revealNum').textContent='第 '+s.num+' 籤';
+  qs('#revealGrade').textContent=s.grade;
+  qs('#revealGrade').className='gradebadge '+gradeClass(s.grade);
+  qs('#revealTitle').textContent='《'+s.title+'》';
+  qs('#revealPoem').innerHTML=s.poem.join('<br>');
+  qs('#revealSummary').textContent='🔮 總論:'+s.summary;
+
+  var grid=qs('#aspectGrid'); grid.innerHTML='';
+  var order=ASPECTS.filter(function(a){return a.id!=='general'});
+  order.sort(function(a,b){
+    if(a.id===state.focusAspect) return -1;
+    if(b.id===state.focusAspect) return 1;
+    return 0;
+  });
+  order.forEach(function(a){
+    var div=document.createElement('div');
+    div.className='aspect-card'+(a.id===state.focusAspect?' focus':'');
+    div.innerHTML='<div class="h">'+a.icon+' '+a.label+(a.id===state.focusAspect?'(你問的)':'')+'</div><div>'+s.aspects[a.id]+'</div>';
+    grid.appendChild(div);
+  });
+
+  state.history.unshift({num:s.num, grade:s.grade, title:s.title});
+  renderHistory();
+  showScreen('screenReveal');
+}
+
+function renderHistory(){
+  if(state.history.length===0){ qs('#historyBlock').hidden=true; return; }
+  qs('#historyBlock').hidden=false;
+  var list=qs('#historyList'); list.innerHTML='';
+  state.history.forEach(function(h){
+    var row=document.createElement('div');
+    row.className='hist-row';
+    row.innerHTML='<span class="hn">#'+h.num+'</span><span class="gradebadge '+gradeClass(h.grade)+'" style="padding:2px 10px; font-size:11px">'+h.grade+'</span><span>《'+h.title+'》</span>';
+    list.appendChild(row);
+  });
+}
+
+qs('#btnAgain').addEventListener('click', function(){
+  showScreen('screenStart');
+});
+
+})();
+</script>
+</body>
+</html>
