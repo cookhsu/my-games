@@ -1,0 +1,429 @@
+<title>面試實戰</title>
+<meta name="claude:search" content="這是一個求職面試模擬遊戲,玩家扮演應徵者,選擇職缺並回答面試官的自我介紹、行為、專業與抗壓力提問,系統會即時分析玩家輸入的文字回答(結構、具體數據、正負面用詞)並給予面試官反應與評分,最終依專業度、溝通力、抗壓性、文化契合度獲得錄取、備取或婉拒的結果信。也稱面試模擬器、求職面試練習工具、面試軟件。">
+<style>
+:root{
+  --bg:#f3f6f6; --panel:#ffffff; --ink:#15232a; --sub:#52666c; --line:#dbe6e6;
+  --teal:#0b7f7a; --teal2:#0a6560; --navy:#1b2a3a; --gold:#d9a441; --red:#c9453a; --green:#2f9e6a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1417; --panel:#162124; --ink:#eef4f3; --sub:#9db2b5; --line:#263337;
+    --teal:#18b3ac; --teal2:#139089; --navy:#0e1822; --gold:#e3b75a; --red:#e2645a; --green:#3fc287;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1417; --panel:#162124; --ink:#eef4f3; --sub:#9db2b5; --line:#263337;
+  --teal:#18b3ac; --teal2:#139089; --navy:#0e1822; --gold:#e3b75a; --red:#e2645a; --green:#3fc287;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;
+  padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  min-height:100vh;}
+.wrap{max-width:720px;margin:0 auto}
+h1,h2,h3{font-family:"Noto Sans TC",sans-serif;margin:0 0 6px;letter-spacing:.02em}
+.screen{display:none}
+.screen.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.hero{text-align:center;padding:36px 16px 20px}
+.hero .kicker{color:var(--teal);font-weight:700;letter-spacing:.12em;font-size:13px;text-transform:uppercase}
+.hero h1{font-size:30px}
+.hero p{color:var(--sub);max-width:520px;margin:10px auto 0;line-height:1.7}
+.tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.track{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);cursor:pointer;text-align:left;
+  transition:transform .15s, border-color .15s; min-width:0}
+.track:hover{transform:translateY(-3px);border-color:var(--teal)}
+.track .ic{font-size:28px}
+.track h3{font-size:16px;margin:8px 0 2px}
+.track p{color:var(--sub);font-size:12.5px;margin:0;line-height:1.5}
+.track .co{color:var(--teal);font-size:12px;font-weight:700;margin-top:6px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--teal);color:#06211f;font-weight:700;border:none;
+  padding:12px 20px;border-radius:999px;cursor:pointer;font-size:15px;font-family:inherit}
+.btn:hover{background:var(--teal2)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.center{text-align:center}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.progress{display:flex;gap:5px}
+.progress i{width:22px;height:5px;border-radius:3px;background:var(--line);display:block}
+.progress i.done{background:var(--teal)}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.meter{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.meter .lbl{font-size:11px;color:var(--sub)}
+.meter .track-bar{height:6px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
+.meter .fill{height:100%;background:var(--teal);border-radius:4px;transition:width .4s}
+.meter .val{font-family:monospace;font-size:13px;margin-top:3px}
+.persona{display:flex;gap:14px;align-items:center;padding:16px;border-radius:14px;background:var(--navy);color:#fff}
+.persona .ic{font-size:36px}
+.persona .co{color:var(--gold);font-weight:700;font-size:13px}
+.qtitle{font-size:12px;color:var(--teal);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.prompt{font-size:18px;line-height:1.6;margin:10px 0 16px}
+textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  padding:12px;font-family:inherit;font-size:15px;line-height:1.6;resize:vertical}
+textarea:focus{outline:2px solid var(--teal)}
+.hint{color:var(--sub);font-size:12.5px;margin-top:6px}
+.choice{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;margin-top:10px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.choice:hover{border-color:var(--teal)}
+.choice b{display:block;font-size:15px;margin-bottom:3px}
+.choice span{color:var(--sub);font-size:12.5px}
+.feedback{margin-top:16px;padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.feedback .reaction{font-weight:700;margin-bottom:6px}
+.feedback .reaction.good{color:var(--green)}
+.feedback .reaction.warn{color:var(--red)}
+.feedback .reaction.mid{color:var(--gold)}
+.delta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.delta{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--line)}
+.delta.up{color:var(--green)}
+.delta.down{color:var(--red)}
+.result-badge{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:36px;font-weight:800;margin:0 auto 10px;border:4px solid var(--gold);color:var(--gold)}
+.letter{background:var(--navy);color:#fff;border-radius:14px;padding:20px;margin:16px 0}
+.letter h2{color:var(--gold);font-size:18px}
+.letter p{line-height:1.8;color:#dfe8e7;font-size:14.5px}
+.recap{margin-top:14px}
+.recap .row{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.recap .row:last-child{border-bottom:none}
+.recap .q{font-weight:700;font-size:13.5px;min-width:90px;color:var(--teal)}
+.recap .c{font-size:13px;color:var(--sub);line-height:1.6}
+.row2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+</style>
+
+<div class="wrap">
+
+<section id="screenStart" class="screen on">
+  <div class="hero">
+    <div class="kicker">INTERVIEW SIMULATOR</div>
+    <h1>面試實戰</h1>
+    <p>選一個職缺,坐上面試官對面的椅子。七道提問,自我介紹、行為情境、專業知識、抗壓應對、薪資談判⋯⋯你打的每一個字都會被分析,最後換來一封錄取信,或一封婉拒信。</p>
+  </div>
+  <div class="tracks" id="trackGrid"></div>
+</section>
+
+<section id="screenIntro" class="screen">
+  <div class="card">
+    <div class="persona" id="personaBox"></div>
+    <p style="color:var(--sub);line-height:1.8;margin-top:14px" id="introText"></p>
+    <div class="center" style="margin-top:10px"><button class="btn" id="btnBeginQ">開始面試 →</button></div>
+  </div>
+</section>
+
+<section id="screenQuestion" class="screen">
+  <div class="card">
+    <div class="bar">
+      <div class="progress" id="progressBar"></div>
+      <div class="hint" id="qCounter"></div>
+    </div>
+    <div class="qtitle" id="qTitle"></div>
+    <div class="prompt" id="qPrompt"></div>
+    <div id="qBody"></div>
+  </div>
+</section>
+
+<section id="screenFeedback" class="screen">
+  <div class="card">
+    <div class="qtitle">面試官反應</div>
+    <div class="feedback" id="feedbackBox"></div>
+    <div class="meters" id="meterBar"></div>
+    <div class="center"><button class="btn" id="btnNext">繼續 →</button></div>
+  </div>
+</section>
+
+<section id="screenResult" class="screen">
+  <div class="card">
+    <div class="center">
+      <div class="result-badge" id="gradeBadge">S</div>
+      <h2 id="resultTitle"></h2>
+      <p class="hint" id="resultSub"></p>
+    </div>
+    <div class="meters" id="finalMeters"></div>
+    <div class="letter" id="letterBox"></div>
+    <div class="recap" id="recapBox"></div>
+    <div class="row2">
+      <button class="btn" id="btnRetry">再挑戰一次</button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+"use strict";
+
+var TRACKS=[
+  {id:'biz',ic:'💼',name:'業務開發專員',co:'晴天科技股份有限公司',culture:'fastpaced',
+   intro:'晴天科技是成長快速的 B2B 軟體公司,業績導向,面試官是業務部總監,說話直接、重視數字與企圖心。',
+   fitKw:['業績','積極','挑戰','目標','數字','成交','客戶'],
+   tech:{title:'情境提問',prompt:'一個原本答應下單的客戶突然在簽約前一天說要再考慮,你會怎麼處理?'}},
+  {id:'eng',ic:'💻',name:'軟體工程師',co:'藍海系統',culture:'process',
+   intro:'藍海系統是老牌的企業軟體供應商,流程嚴謹、重視穩定與規範,面試官是資深技術主管,說話沉穩、喜歡追問細節。',
+   fitKw:['穩定','流程','嚴謹','規範','測試','文件','維護'],
+   tech:{title:'專業提問',prompt:'請說明你會如何設計一個需要同時處理大量請求、又要確保資料一致性的系統模組?'}},
+  {id:'design',ic:'🎨',name:'產品設計師',co:'好日子設計',culture:'creative',
+   intro:'好日子設計是一間重視使用者體驗的設計工作室,強調創意與美感,面試官是創意總監,說話溫和但會直接挑戰你的想法。',
+   fitKw:['創意','美感','使用者','體驗','洞察','同理','設計感'],
+   tech:{title:'專業提問',prompt:'請分享一次你如何從使用者回饋中發現問題,並重新設計介面解決它的經驗。'}},
+  {id:'cs',ic:'🤝',name:'客服暨人資專員',co:'暖心企業',culture:'people',
+   intro:'暖心企業是服務業集團,重視團隊氛圍與同理心,面試官是人資經理,說話親切,但會特別留意你怎麼描述與人相處的經驗。',
+   fitKw:['同理','耐心','溝通','傾聽','服務','團隊','協調'],
+   tech:{title:'情境提問',prompt:'如果一位同事在工作上一直依賴你幫忙收尾,導致你自己的進度受影響,你會怎麼處理?'}},
+  {id:'startup',ic:'🚀',name:'新創全才 Generalist',co:'飛速新創',culture:'startup',
+   intro:'飛速新創是只有十幾個人的早期新創團隊,步調飛快、什麼都要會一點,面試官就是創辦人本人,語速快、喜歡直球對決。',
+   fitKw:['彈性','快速','自主','冒險','嘗試','獨立','身兼多職'],
+   tech:{title:'情境提問',prompt:'如果公司資源有限,你被要求同時負責三件不同性質的任務,你會怎麼安排優先順序?'}}
+];
+
+var QUESTIONS=[
+  {id:'intro',type:'text',title:'第一題 · 自我介紹',
+   prompt:'請簡短自我介紹,並說明你為什麼想應徵這個職缺。',
+   minLen:20,ph:'在這裡輸入你的自我介紹⋯⋯'},
+  {id:'behavior',type:'text',title:'第二題 · 行為問題',
+   prompt:'請分享一次你在工作或團隊合作中,克服困難或解決衝突的具體經驗。',
+   minLen:30,star:true,ph:'建議用「當時情況→我做了什麼→結果如何」的方式描述⋯⋯'},
+  {id:'technical',type:'text',title:'第三題 · 專業提問', prompt:'', minLen:25,
+   ph:'請具體說明你的做法與思路⋯⋯'},
+  {id:'weakness',type:'text',title:'第四題 · 弱點提問',
+   prompt:'你認為自己最大的弱點或曾經的失敗經驗是什麼?後來你如何改善?',
+   minLen:25,ph:'誠實但有建設性地回答⋯⋯'},
+  {id:'stress',type:'choice',title:'第五題 · 壓力情境',
+   prompt:'面試官忽然皺眉說:「老實說,我覺得你剛才講的那個經驗,好像沒什麼了不起的。」你會怎麼回應?',
+   options:[
+     {label:'冷靜一下,具體補充當時的細節與數據,不卑不亢',d:{composure:8,comm:6,competence:3},note:'面試官點頭,覺得你抗壓性不錯。'},
+     {label:'愣了一下,語氣變得慌張,開始語無倫次地辯解',d:{composure:-10,comm:-6},note:'面試官眉頭皺得更深了。'},
+     {label:'直接反駁:「我覺得這樣講不太尊重人。」',d:{composure:-4,fit:-10,comm:-2},note:'面試官沉默了幾秒,在筆記本上寫了些什麼。'}
+   ]},
+  {id:'salary',type:'choice',title:'第六題 · 待遇期望',
+   prompt:'請問你期望的薪資範圍大概是多少?',
+   options:[
+     {label:'保守回答,刻意壓低期望,說「公司規定多少都可以」',d:{competence:-4,fit:3},note:'面試官覺得你好像不太有自信。'},
+     {label:'說出合理市場行情,並簡短說明依據(經驗、技能、市場調查)',d:{competence:7,comm:4},note:'面試官覺得你準備充分,對自己的市場價值很清楚。'},
+     {label:'開出高於行情的數字,並強硬地說這是「我的底線」',d:{competence:3,fit:-6,composure:-3},note:'面試官若有所思地評估你開出的價碼。'}
+   ]},
+  {id:'reverse',type:'text',title:'第七題 · 反問時間',
+   prompt:'面試來到尾聲,面試官問:「你有什麼問題想問我們嗎?」',
+   minLen:6,ph:'打出一個你真的想問面試官的問題⋯⋯',allowNegative:true}
+];
+
+var POS=['團隊','合作','學習','成長','挑戰','解決','貢獻','主動','負責','溝通','協調','優化','提升','達成','完成','分析','規劃','目標','熱情','責任感','嘗試','改進','反思','檢討'];
+var NEG=['都是別人的錯','前公司很爛','老闆很笨','同事很廢','不想努力','躺平','無所謂','爛公司','討厭工作','抱怨','受夠了','根本不想','很機車','很智障'];
+var SIT=['當時','那時候','那次','情況是','背景是','專案中','有一次','那段時間'];
+var ACT=['我負責','我主導','我提出','我執行','我決定','我採取','我安排','我設計','我帶領','我規劃','我協調'];
+var RES=['結果','成效','後來','最終','提升了','增加了','減少了','達成','完成了','獲得','改善了'];
+var NUMRE=/\d+(%|％|倍|件|個|人|萬|萬元|小時|天|週|個月|次)/;
+var NOQUESTION=/沒有問題|沒問題了|没有/;
+
+var state=null;
+
+function qs(s){return document.querySelector(s)}
+function show(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});qs('#'+id).classList.add('on')}
+function clamp(v){return Math.max(0,Math.min(100,v))}
+
+function renderTracks(){
+  var grid=qs('#trackGrid');
+  grid.innerHTML=TRACKS.map(function(t){
+    return '<button class="track" data-id="'+t.id+'"><div class="ic">'+t.ic+'</div><h3>'+t.name+'</h3>'+
+      '<p>'+t.intro.slice(0,30)+'⋯</p><div class="co">'+t.co+'</div></button>';
+  }).join('');
+  grid.querySelectorAll('.track').forEach(function(btn){
+    btn.addEventListener('click',function(){startTrack(btn.dataset.id)});
+  });
+}
+
+function startTrack(id){
+  var track=TRACKS.find(function(t){return t.id===id});
+  state={track:track,step:0,meters:{competence:50,comm:50,composure:70,fit:50},history:[]};
+  qs('#personaBox').innerHTML='<div class="ic">'+track.ic+'</div><div><div class="co">'+track.co+'</div><h2 style="margin:4px 0">'+track.name+' 面試</h2></div>';
+  qs('#introText').textContent=track.intro;
+  show('screenIntro');
+}
+
+qs('#btnBeginQ').addEventListener('click',function(){renderMeters('meterBar');showQuestion()});
+
+function progressHTML(){
+  var html='';
+  for(var i=0;i<QUESTIONS.length;i++){html+='<i class="'+(i<state.step?'done':'')+'"></i>'}
+  return html;
+}
+
+function showQuestion(){
+  var q=QUESTIONS[state.step];
+  qs('#progressBar').innerHTML=progressHTML();
+  qs('#qCounter').textContent=(state.step+1)+' / '+QUESTIONS.length;
+  var title=q.title, prompt=q.prompt;
+  if(q.id==='technical'){ title=state.track.tech.title.replace('提問','提問').replace('情境','情境'); title='第三題 · '+state.track.tech.title; prompt=state.track.tech.prompt; }
+  qs('#qTitle').textContent=title;
+  qs('#qPrompt').textContent=prompt;
+  var body=qs('#qBody');
+  if(q.type==='text'){
+    body.innerHTML='<textarea id="answerInput" placeholder="'+q.ph+'"></textarea>'+
+      '<div class="hint">認真回答,面試官會根據內容的具體性、結構與用詞給你反應。</div>'+
+      '<div class="center" style="margin-top:12px"><button class="btn" id="btnSubmit">送出回答</button></div>';
+    qs('#btnSubmit').addEventListener('click',function(){submitText(q)});
+  }else{
+    body.innerHTML=q.options.map(function(opt,i){
+      return '<button class="choice" data-i="'+i+'"><b>'+opt.label+'</b></button>';
+    }).join('');
+    body.querySelectorAll('.choice').forEach(function(btn){
+      btn.addEventListener('click',function(){submitChoice(q,q.options[+btn.dataset.i])});
+    });
+  }
+  show('screenQuestion');
+}
+
+function analyzeText(text,q){
+  var d={competence:0,comm:0,composure:0,fit:0};
+  var notes=[];
+  var len=text.trim().length;
+  if(len<q.minLen){
+    d.competence-=6; d.comm-=4;
+    notes.push('回答太簡短,面試官看不太出你的思考過程。');
+  }else if(len>320){
+    d.comm-=3;
+    notes.push('回答有點冗長,重點有些模糊。');
+  }else{
+    d.comm+=2;
+  }
+  if(q.star){
+    var hasSit=SIT.some(function(w){return text.indexOf(w)>=0});
+    var hasAct=ACT.some(function(w){return text.indexOf(w)>=0});
+    var hasRes=RES.some(function(w){return text.indexOf(w)>=0});
+    var hits=[hasSit,hasAct,hasRes].filter(Boolean).length;
+    d.competence+=hits*4;
+    if(hits>=3) notes.push('敘述有情境、行動、結果,結構相當完整。');
+    else if(hits===0) notes.push('敘述比較跳躍,缺少清楚的前因後果。');
+  }
+  var posHits=POS.filter(function(w){return text.indexOf(w)>=0}).length;
+  d.fit+=Math.min(posHits*2,10);
+  d.comm+=Math.min(posHits,6);
+  var negHits=NEG.filter(function(w){return text.indexOf(w)>=0}).length;
+  if(negHits>0){
+    d.composure-=8*negHits; d.fit-=10*negHits;
+    notes.push('回答中帶著明顯的抱怨或負面情緒,面試官皺了一下眉頭。');
+  }
+  if(NUMRE.test(text)){
+    d.competence+=5;
+    notes.push('用了具體數據佐證,說服力加分。');
+  }
+  var fitBonus=state.track.fitKw.filter(function(w){return text.indexOf(w)>=0}).length;
+  if(fitBonus>0){ d.fit+=Math.min(fitBonus*3,9); }
+  if(q.allowNegative && (NOQUESTION.test(text) || len<q.minLen)){
+    d.fit-=8;
+    notes.push('面試官覺得你好像對公司沒什麼想多了解的。');
+  }
+  if(!notes.length) notes.push('中規中矩的回答。');
+  return {d:d,notes:notes};
+}
+
+function applyDelta(d){
+  for(var k in d){ state.meters[k]=clamp(state.meters[k]+d[k]); }
+}
+
+function sumDelta(d){ var s=0; for(var k in d){s+=d[k]} return s; }
+
+function reactionFor(sum){
+  if(sum>=9) return {cls:'good',text:'面試官眼睛一亮,微微點頭。'};
+  if(sum<=-6) return {cls:'warn',text:'面試官眉頭皺了起來,在紙上寫了幾個字。'};
+  return {cls:'mid',text:'面試官面無表情地「嗯」了一聲,接著問下一題。'};
+}
+
+function deltaChips(d){
+  var names={competence:'專業度',comm:'溝通力',composure:'抗壓性',fit:'文化契合'};
+  var html='';
+  for(var k in d){
+    if(d[k]===0) continue;
+    var cls=d[k]>0?'up':'down';
+    html+='<span class="delta '+cls+'">'+names[k]+' '+(d[k]>0?'+':'')+d[k]+'</span>';
+  }
+  return html||'<span class="delta">沒有明顯變化</span>';
+}
+
+function submitText(q){
+  var val=qs('#answerInput').value;
+  var r=analyzeText(val,q);
+  applyDelta(r.d);
+  var rec=reactionFor(sumDelta(r.d));
+  state.history.push({title:q.title,answer:val||'(未作答)',note:r.notes.join(' ')});
+  renderFeedback(rec,r.notes,r.d);
+}
+
+function submitChoice(q,opt){
+  applyDelta(opt.d);
+  var rec=reactionFor(sumDelta(opt.d));
+  state.history.push({title:q.title,answer:opt.label,note:opt.note});
+  renderFeedback(rec,[opt.note],opt.d);
+}
+
+function renderFeedback(rec,notes,d){
+  qs('#feedbackBox').innerHTML='<div class="reaction '+rec.cls+'">'+rec.text+'</div>'+
+    '<p style="margin:6px 0 0;color:var(--sub);line-height:1.6">'+notes.join('<br>')+'</p>'+
+    '<div class="delta-row">'+deltaChips(d)+'</div>';
+  renderMeters('meterBar');
+  show('screenFeedback');
+}
+
+function renderMeters(targetId){
+  var names={competence:'專業度',comm:'溝通力',composure:'抗壓性',fit:'文化契合'};
+  var html='';
+  for(var k in names){
+    var v=state.meters[k];
+    html+='<div class="meter"><div class="lbl">'+names[k]+'</div>'+
+      '<div class="track-bar"><div class="fill" style="width:'+v+'%"></div></div>'+
+      '<div class="val">'+Math.round(v)+'</div></div>';
+  }
+  qs('#'+targetId).innerHTML=html;
+}
+
+qs('#btnNext').addEventListener('click',function(){
+  state.step++;
+  if(state.step>=QUESTIONS.length){ showResult(); }
+  else{ showQuestion(); }
+});
+
+function gradeFor(score){
+  if(score>=90) return 'S';
+  if(score>=80) return 'A';
+  if(score>=68) return 'B';
+  if(score>=55) return 'C';
+  if(score>=40) return 'D';
+  return 'F';
+}
+
+var LETTERS={
+  S:{title:'錄取通知',sub:'恭喜!你拿到了這份工作的 Offer。',
+     body:'親愛的應徵者您好,經過今天的面試,我們對您的表現印象非常深刻,無論是專業能力、臨場反應或是與團隊文化的契合度都相當出色。我們誠摯邀請您加入我們的團隊,期待與您共事!'},
+  A:{title:'錄取通知',sub:'你拿到了這份工作的 Offer。',
+     body:'親愛的應徵者您好,感謝您今天抽空前來面試。我們認為您的能力與特質很適合這個職位,正式通知您已獲得錄取,人資將盡快與您聯繫後續事宜。'},
+  B:{title:'備取通知',sub:'你進入了備取名單,還有機會。',
+     body:'親愛的應徵者您好,感謝您參與這次的面試。您的表現有一些亮點,但我們目前決定將您列為備取人選,若有適合的機會將會優先通知您。'},
+  C:{title:'備取通知',sub:'可惜差一點點,再努力一下吧。',
+     body:'親愛的應徵者您好,感謝您今天的面試。經過內部討論,我們認為您目前還需要累積更多經驗,暫時將您列為備取,祝您求職順利。'},
+  D:{title:'感謝您撥冗前來面試',sub:'這次沒有成功,下次會更好。',
+     body:'親愛的應徵者您好,感謝您撥冗參與本次面試。經過審慎評估,這次我們決定錄取其他更符合職位需求的人選,也祝福您在求職路上順利,找到更適合的機會。'},
+  F:{title:'感謝您撥冗前來面試',sub:'這次的面試表現還有很大進步空間。',
+     body:'親愛的應徵者您好,感謝您撥冗參與本次面試。很遺憾這次未能錄取,建議您之後可以更具體地描述自己的經驗與想法,相信下一次會有更好的表現。'}
+};
+
+function showResult(){
+  var m=state.meters;
+  var score=m.competence*0.35+m.comm*0.25+m.composure*0.2+m.fit*0.2;
+  var g=gradeFor(score);
+  var letter=LETTERS[g];
+  qs('#gradeBadge').textContent=g;
+  qs('#resultTitle').textContent=state.track.name+' · 面試結束';
+  qs('#resultSub').textContent='綜合評分 '+Math.round(score)+' 分';
+  renderMeters('finalMeters');
+  qs('#letterBox').innerHTML='<h2>📩 '+letter.title+'</h2><p class="hint" style="color:var(--gold)">'+letter.sub+'</p><p>'+letter.body+'</p>';
+  qs('#recapBox').innerHTML='<h3 style="font-size:15px">面試回顧</h3>'+state.history.map(function(h){
+    return '<div class="row"><div class="q">'+h.title.replace(/^第.題 · /,'')+'</div>'+
+      '<div class="c"><b style="color:var(--ink)">'+h.answer.replace(/[<>]/g,'')+'</b><br>'+h.note+'</div></div>';
+  }).join('');
+  show('screenResult');
+}
+
+qs('#btnRetry').addEventListener('click',function(){ show('screenStart'); });
+
+renderTracks();
+</script>
