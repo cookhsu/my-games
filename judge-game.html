@@ -121,6 +121,9 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
 .vbtn.guilty:hover{border-color:var(--bad);background:rgba(194,63,63,.08);}
 .vbtn.innocent:hover{border-color:var(--good);background:rgba(92,156,106,.08);}
 .vbtn.insufficient:hover{border-color:var(--gold);background:rgba(212,173,77,.08);}
+.vbtn.sbtn-prison:hover{border-color:var(--good);background:rgba(92,156,106,.08);}
+.vbtn.sbtn-life:hover{border-color:var(--gold);background:rgba(212,173,77,.08);}
+.vbtn.sbtn-death:hover{border-color:var(--bad);background:rgba(194,63,63,.10);}
 
 /* confirm row */
 .confirm-row{display:none;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 14px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;}
@@ -176,6 +179,7 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
       <p>讀完證據後,你要做出判決:<b>有罪</b>、<b>無罪</b>,或<b>證據不足</b>。</p>
       <p>⚠️ 重點提醒:判決的對錯,<b>不是看你有沒有猜中真兇</b>,而是看你的判決<b>是否符合證據所能支持的程度</b>。即使被告其實真的有罪,只要現有證據無法排除合理懷疑,依法仍應判「無罪」或「證據不足」——這正是「無罪推定」與「罪疑惟輕」的精神。</p>
       <p>📜 審完虛構案件後,將接續 <b>6 件改寫自臺灣真實司法案件的歷史案件</b>(江國慶案、蘇建和案、鄭性澤案、白曉燕命案、捷運隨機殺人案、台南殺警案),內容取材自公開新聞報導與司法文件,帶你體會真實世界中「證據」與「正義」之間的拉扯。</p>
+      <p>⚫ 其中幾件涉及重大刑案,一旦你判決<b>有罪</b>,還需要再進一步決定<b>求刑</b>:死刑、無期徒刑,或有期徒刑,考驗你對量刑輕重的判斷。</p>
     </div>
     <button class="btn" id="btnStart">敲下法槌,開始審案 →</button>
   </section>
@@ -216,6 +220,29 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
         <div style="display:flex;gap:8px;flex-shrink:0;">
           <button class="btn ghost small" id="btnCancelVerdict">再想想</button>
           <button class="btn small" id="btnConfirmVerdict">宣判</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="verdict-box hide" id="sentenceBox">
+      <h3>⚖️ 判決有罪,你的求刑是?</h3>
+      <div class="verdict-hint">本案屬於可能判處極刑的重大刑案,請依犯罪情節嚴重程度、是否有教化可能等因素,決定求刑輕重。</div>
+      <div class="verdict-btns">
+        <div class="vbtn sbtn-prison sbtn" data-s="prison">
+          <div class="vicon">📅</div><div class="vlabel">有期徒刑</div>
+        </div>
+        <div class="vbtn sbtn-life sbtn" data-s="life">
+          <div class="vicon">🔒</div><div class="vlabel">無期徒刑</div>
+        </div>
+        <div class="vbtn sbtn-death sbtn" data-s="death">
+          <div class="vicon">⚫</div><div class="vlabel">死刑</div>
+        </div>
+      </div>
+      <div class="confirm-row" id="confirmSentenceRow">
+        <span>確定求刑為「<b id="confirmSentenceText"></b>」嗎?一旦宣判即無法更改。</span>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          <button class="btn ghost small" id="btnCancelSentence">再想想</button>
+          <button class="btn small danger" id="btnConfirmSentence">宣判</button>
         </div>
       </div>
     </div>
@@ -266,6 +293,11 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
       <div class="stat-box"><div class="num" id="statCorrect"></div><div class="lbl">判決正確</div></div>
       <div class="stat-box"><div class="num" id="statTotal"></div><div class="lbl">總案件數</div></div>
       <div class="stat-box"><div class="num" id="statRate"></div><div class="lbl">法學嚴謹度</div></div>
+    </div>
+    <div class="stat-row hide" id="sentenceStatRow">
+      <div class="stat-box"><div class="num" id="statSentenceCorrect"></div><div class="lbl">求刑精準</div></div>
+      <div class="stat-box"><div class="num" id="statSentenceTotal"></div><div class="lbl">重大刑案數</div></div>
+      <div class="stat-box"><div class="num" id="statSentenceRate"></div><div class="lbl">量刑精準度</div></div>
     </div>
     <div class="section-label">📜 審案紀錄</div>
     <div class="history-list" id="historyList"></div>
@@ -416,7 +448,7 @@ var REAL_CASES = [
     truth:"真相:本案歷經監察院調查與檢方主動聲請再審(台灣司法史上首例由檢方為死刑定讞案件聲請再審),重新鑑定傷勢與彈道後發現,殉職員警蘇憲丕其實是遭同行友人羅武雄開槍擊中致命,而非鄭性澤所為;鄭性澤當年的自白則是在偵訊過程中受到不當對待下所做出,與重新鑑定的客觀事證不符。2017年,法院依再審結果改判鄭性澤無罪確定。本案關鍵在於:當新事證(重新鑑定之彈道與傷勢)足以具體指向真正的開槍者另有其人時,即使被告過去曾經「自白」,法院仍應依客觀事證為被告判決無罪。"
   },
   {
-    real:true, tag:"歷史案件・擄人勒贖殺人罪", title:"少女遭擄人勒贖命案", defendant:"被告:陳進興(真實人物,1999年經執行死刑)",
+    real:true, capital:true, correctSentence:"death", tag:"歷史案件・擄人勒贖殺人罪", title:"少女遭擄人勒贖命案", defendant:"被告:陳進興(真實人物,1999年經執行死刑)",
     summary:"1997年,一名就讀高中的少女於上學途中遭3名歹徒強押綁架,歹徒向其家屬勒贖500萬美元。警方與歹徒多次交涉未果後,少女遭殺害,其遺體於案發兩週後尋獲。3名歹徒其後展開長達7個多月的逃亡,期間持續犯下多起擄人勒贖與殺人案件。",
     evidence:[
       {icon:"📂", title:"逃亡期間多起刑案紀錄", body:"3名歹徒逃亡期間,陸續犯下擄人勒贖民意代表、闖入診所挾持醫師進行整容並殺害醫師夫婦與護理人員等多起重大刑案,陳進興涉入每一案件均有具體犯罪事實與現場跡證。"},
@@ -428,7 +460,7 @@ var REAL_CASES = [
     truth:"真相:陳進興夥同共犯犯下擄人勒贖、殺人與挾持人質等重大刑案,期間歷經警匪多次槍戰,最終在挾持南非武官一家人後主動投降並詳細供述犯行。本案證據環環相扣:現場跡證、查扣槍械、多名被害人與目擊者一致指認,加上陳進興投降後之供述,形成完整且相互印證的證據鏈,足以排除合理懷疑。法院依法判處陳進興死刑,並於1999年執行。本案也促成社會各界對治安、獄政與社會安全網政策的長期檢討。"
   },
   {
-    real:true, tag:"歷史案件・殺人罪(大眾運輸隨機殺人)", title:"捷運車廂隨機殺人事件", defendant:"被告:鄭捷,21歲,大學生(真實人物,2014年犯案,2016年經執行死刑)",
+    real:true, capital:true, correctSentence:"death", tag:"歷史案件・殺人罪(大眾運輸隨機殺人)", title:"捷運車廂隨機殺人事件", defendant:"被告:鄭捷,21歲,大學生(真實人物,2014年犯案,2016年經執行死刑)",
     summary:"2014年,一輛行駛中的捷運列車車廂內,一名21歲男子無預警持刀隨機砍殺乘客,造成多人死傷。列車行駛期間車門無法開啟,乘客無處可逃,最終該名男子於下車後遭多名民眾合力壓制逮捕。",
     evidence:[
       {icon:"📹", title:"監視器與目擊畫面", body:"車廂內外監視器完整拍下行凶過程,被告於列車行駛期間持刀在車廂內連續砍殺多名乘客,畫面清楚可辨其面容與行為。"},
@@ -441,7 +473,7 @@ var REAL_CASES = [
     truth:"真相:本案監視器畫面完整記錄行凶過程,被告當場遭逮捕,凶器經鑑定與被害人傷勢相符,加上被告自身於歷次偵訊與審理中始終坦承犯案並陳述犯案動機,精神鑑定也認定其行為當時具完全責任能力。從直接物證到被告自白、精神鑑定,各項證據高度一致且互相補強,不存在合理懷疑的空間。最終法院依殺人罪判處死刑定讞,並於2016年執行。這起事件也促使社會大眾開始關注公共運輸場所的安全巡邏與隨機殺人事件的防治。"
   },
   {
-    real:true, tag:"歷史案件・強盜殺人罪(殺害員警)", title:"員警盤查遭殺害案", defendant:"被告:林信吾(真實人物,2022年犯案,一審判處死刑,全案仍可上訴)",
+    real:true, capital:true, correctSentence:"death", tag:"歷史案件・強盜殺人罪(殺害員警)", title:"員警盤查遭殺害案", defendant:"被告:林信吾(真實人物,2022年犯案,一審判處死刑,全案仍可上訴)",
     summary:"2022年,一名甫從外役監逃逸、涉嫌竊車在身的男子,於街頭遭兩名員警攔查盤問。該名男子突然持彈簧刀攻擊兩名員警,並於其中一人倒地後奪取配槍,造成兩名員警傷重不治,行凶後逃逸17小時始於外縣市落網。",
     evidence:[
       {icon:"🔪", title:"現場蒐證與凶器鑑定", body:"警方於現場查扣被告行凶所用之彈簧刀及遭奪取之員警配槍,刀刃與槍枝均檢出被害員警血跡反應,並與相驗結果之傷勢型態相符。"},
@@ -460,8 +492,10 @@ var FICTION_COUNT = CASES.length;
 
 var VLABEL = {guilty:"有罪", innocent:"無罪", insufficient:"證據不足"};
 var VICON  = {guilty:"🔨", innocent:"🕊️", insufficient:"❓"};
+var SLABEL = {death:"死刑", life:"無期徒刑", prison:"有期徒刑"};
+var SICON  = {death:"⚫", life:"🔒", prison:"📅"};
 
-var state = { idx:0, history:[], pendingVerdict:null };
+var state = { idx:0, history:[], pendingVerdict:null, pendingSentence:null };
 
 var $ = function(id){ return document.getElementById(id); };
 var screens = { title:$("screen-title"), kase:$("screen-case"), reveal:$("screen-reveal"), realintro:$("screen-realintro"), final:$("screen-final") };
@@ -511,16 +545,20 @@ function renderCase(){
   });
 
   state.pendingVerdict = null;
+  state.pendingSentence = null;
   $("confirmRow").classList.remove("show");
-  document.querySelectorAll(".vbtn").forEach(function(b){ b.style.outline = "none"; });
+  $("sentenceBox").classList.add("hide");
+  $("confirmSentenceRow").classList.remove("show");
+  document.querySelectorAll(".vbtn[data-v]").forEach(function(b){ b.style.outline = "none"; });
+  document.querySelectorAll(".vbtn[data-s]").forEach(function(b){ b.style.outline = "none"; });
 }
 
-document.querySelectorAll(".vbtn").forEach(function(btn){
+document.querySelectorAll(".vbtn[data-v]").forEach(function(btn){
   btn.addEventListener("click", function(){
     state.pendingVerdict = btn.getAttribute("data-v");
     $("confirmText").textContent = VLABEL[state.pendingVerdict];
     $("confirmRow").classList.add("show");
-    document.querySelectorAll(".vbtn").forEach(function(b){ b.style.outline = "none"; });
+    document.querySelectorAll(".vbtn[data-v]").forEach(function(b){ b.style.outline = "none"; });
     btn.style.outline = "2px solid var(--gold)";
   });
 });
@@ -528,19 +566,57 @@ document.querySelectorAll(".vbtn").forEach(function(btn){
 $("btnCancelVerdict").addEventListener("click", function(){
   state.pendingVerdict = null;
   $("confirmRow").classList.remove("show");
-  document.querySelectorAll(".vbtn").forEach(function(b){ b.style.outline = "none"; });
+  document.querySelectorAll(".vbtn[data-v]").forEach(function(b){ b.style.outline = "none"; });
 });
 
 $("btnConfirmVerdict").addEventListener("click", function(){
   if(!state.pendingVerdict) return;
   var c = ALL_CASES[state.idx];
-  var correct = state.pendingVerdict === c.correct;
-  state.history.push({ title:c.title, chosen:state.pendingVerdict, correct:c.correct, isCorrect:correct, truth:c.truth });
-  renderReveal(c, state.pendingVerdict, correct);
-  showScreen("reveal");
+  if(state.pendingVerdict === "guilty" && c.capital){
+    $("confirmRow").classList.remove("show");
+    $("sentenceBox").classList.remove("hide");
+    $("sentenceBox").scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  finalizeCase(c, state.pendingVerdict, null);
 });
 
-function renderReveal(c, chosen, correct){
+document.querySelectorAll(".vbtn[data-s]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    state.pendingSentence = btn.getAttribute("data-s");
+    $("confirmSentenceText").textContent = SLABEL[state.pendingSentence];
+    $("confirmSentenceRow").classList.add("show");
+    document.querySelectorAll(".vbtn[data-s]").forEach(function(b){ b.style.outline = "none"; });
+    btn.style.outline = "2px solid var(--gold)";
+  });
+});
+
+$("btnCancelSentence").addEventListener("click", function(){
+  state.pendingSentence = null;
+  $("confirmSentenceRow").classList.remove("show");
+  document.querySelectorAll(".vbtn[data-s]").forEach(function(b){ b.style.outline = "none"; });
+});
+
+$("btnConfirmSentence").addEventListener("click", function(){
+  if(!state.pendingSentence) return;
+  var c = ALL_CASES[state.idx];
+  finalizeCase(c, state.pendingVerdict, state.pendingSentence);
+});
+
+function finalizeCase(c, verdict, sentence){
+  var correct = verdict === c.correct;
+  var entry = { title:c.title, chosen:verdict, correct:c.correct, isCorrect:correct, truth:c.truth };
+  if(c.capital && verdict === "guilty" && sentence){
+    entry.sentenceChosen = sentence;
+    entry.correctSentence = c.correctSentence;
+    entry.sentenceCorrect = sentence === c.correctSentence;
+  }
+  state.history.push(entry);
+  renderReveal(c, verdict, correct, entry);
+  showScreen("reveal");
+}
+
+function renderReveal(c, chosen, correct, entry){
   var banner = $("revealBanner");
   banner.className = "reveal-banner " + (correct ? "correct" : "wrong");
   $("revealBig").textContent = correct ? "判決正確" : "判決有誤";
@@ -549,6 +625,17 @@ function renderReveal(c, chosen, correct){
     : "你的判斷與證據所能支持的程度有落差。";
   $("chipYours").textContent = "你的判決:" + VICON[chosen] + " " + VLABEL[chosen];
   $("chipCorrect").textContent = "正確判決:" + VICON[c.correct] + " " + VLABEL[c.correct];
+
+  var oldChip = $("chipSentence");
+  if(oldChip) oldChip.remove();
+  if(entry && entry.sentenceChosen){
+    var s = document.createElement("span");
+    s.id = "chipSentence";
+    s.className = "vs-chip";
+    s.style.borderColor = entry.sentenceCorrect ? "var(--good)" : "var(--bad)";
+    s.textContent = "求刑:" + SICON[entry.sentenceChosen] + " " + SLABEL[entry.sentenceChosen] + "(正確求刑:" + SLABEL[entry.correctSentence] + ")";
+    $("chipCorrect").insertAdjacentElement("afterend", s);
+  }
   $("truthText").textContent = c.truth;
 }
 
@@ -592,15 +679,28 @@ function renderFinal(){
   $("statTotal").textContent = total;
   $("statRate").textContent = Math.round(rate*100) + "%";
 
+  var sentenced = state.history.filter(function(h){ return h.sentenceChosen; });
+  var sentenceCorrectCount = sentenced.filter(function(h){ return h.sentenceCorrect; }).length;
+  $("sentenceStatRow").classList.add("hide");
+  if(sentenced.length){
+    $("sentenceStatRow").classList.remove("hide");
+    $("statSentenceCorrect").textContent = sentenceCorrectCount;
+    $("statSentenceTotal").textContent = sentenced.length;
+    $("statSentenceRate").textContent = Math.round((sentenceCorrectCount/sentenced.length)*100) + "%";
+  }
+
   var list = $("historyList");
   list.innerHTML = "";
   state.history.forEach(function(h, i){
     var row = document.createElement("div");
     row.className = "hist-item";
+    var sentLine = h.sentenceChosen
+      ? '<div class="ct">求刑:' + SLABEL[h.sentenceChosen] + '　正確求刑:' + SLABEL[h.correctSentence] + (h.sentenceCorrect ? " ✓" : " ✗") + '</div>'
+      : "";
     row.innerHTML =
       '<div class="mark ' + (h.isCorrect?"ok":"no") + '">' + (h.isCorrect?"✓":"✗") + '</div>' +
       '<div class="t"><div>第' + (i+1) + '案・' + h.title + '</div>' +
-      '<div class="ct">你判:' + VLABEL[h.chosen] + '　正解:' + VLABEL[h.correct] + '</div></div>';
+      '<div class="ct">你判:' + VLABEL[h.chosen] + '　正解:' + VLABEL[h.correct] + '</div>' + sentLine + '</div>';
     list.appendChild(row);
   });
 }
@@ -611,7 +711,7 @@ $("btnStart").addEventListener("click", function(){
 });
 
 $("btnReplay").addEventListener("click", function(){
-  state.idx = 0; state.history = []; state.pendingVerdict = null;
+  state.idx = 0; state.history = []; state.pendingVerdict = null; state.pendingSentence = null;
   showScreen("title");
 });
 
