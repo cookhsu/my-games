@@ -82,6 +82,7 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
 .case-head{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:18px;position:relative;overflow:hidden;}
 .case-head::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(180deg,var(--gold),var(--gold-dim));}
 .case-tag{display:inline-block;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;color:var(--gold);background:rgba(212,173,77,.12);border:1px solid var(--gold-dim);border-radius:99px;padding:3px 10px;margin-bottom:10px;}
+.real-tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:#e8c9c9;background:rgba(194,63,63,.16);border:1px solid var(--red-bright);border-radius:99px;padding:3px 10px;margin-bottom:10px;margin-left:8px;}
 .case-head h2{font-size:21px;margin-bottom:6px;}
 .defendant-line{color:var(--sub);font-size:13.5px;margin-bottom:12px;}
 .case-summary{font-size:14.5px;line-height:1.85;color:var(--ink);}
@@ -171,9 +172,10 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
     <div class="subtitle">一場審閱證據、依法判決的法庭模擬</div>
     <div class="rule-card">
       <h3>擔任法官,你的職責是——</h3>
-      <p>你將審理 <b>7 件刑事案件</b>,每件案件都附有證人證詞與物證。</p>
+      <p>你將審理 <b>7 件虛構刑事案件</b>,每件案件都附有證人證詞與物證。</p>
       <p>讀完證據後,你要做出判決:<b>有罪</b>、<b>無罪</b>,或<b>證據不足</b>。</p>
       <p>⚠️ 重點提醒:判決的對錯,<b>不是看你有沒有猜中真兇</b>,而是看你的判決<b>是否符合證據所能支持的程度</b>。即使被告其實真的有罪,只要現有證據無法排除合理懷疑,依法仍應判「無罪」或「證據不足」——這正是「無罪推定」與「罪疑惟輕」的精神。</p>
+      <p>📜 審完虛構案件後,將接續 <b>6 件改寫自臺灣真實司法案件的歷史案件</b>(江國慶案、蘇建和案、鄭性澤案、白曉燕命案、捷運隨機殺人案、台南殺警案),內容取材自公開新聞報導與司法文件,帶你體會真實世界中「證據」與「正義」之間的拉扯。</p>
     </div>
     <button class="btn" id="btnStart">敲下法槌,開始審案 →</button>
   </section>
@@ -238,6 +240,21 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
     </div>
   </section>
 
+  <!-- ===================== REAL CASE INTRO ===================== -->
+  <section id="screen-realintro" class="hide">
+    <div class="emblem" style="font-size:52px;">📜</div>
+    <h2 style="text-align:center;color:var(--gold);font-size:24px;margin-bottom:14px;">真實案件・歷史的法庭</h2>
+    <div class="rule-card">
+      <p>接下來的 <b>6 件案件</b>,改寫自臺灣社會真實發生、曾經轟動一時的刑事案件——<b>江國慶案、蘇建和案、鄭性澤案、白曉燕命案、捷運隨機殺人案、台南殺警案</b>。</p>
+      <p>案件事實取材自公開新聞報導、監察院調查報告與法院判決書,證據內容盡量忠於史實,但為了遊戲節奏有所精簡改寫。</p>
+      <p>這幾起案件,有些最終獲判無罪、沉冤得雪,有些則證據確鑿、罪有應得。<b>你不需要知道真實歷史的結果</b>,只需要像先前一樣,單純依照呈現在你面前的證據做出判斷。</p>
+      <p style="color:var(--sub);">🙏 這些案件牽涉真實的被害人與被告,部分甚至是司法史上沉重的冤案與悲劇。遊戲呈現方式力求嚴謹與尊重,目的是讓更多人理解「證據裁判」與正當法律程序的重要性,並非娛樂化真實的傷痛。</p>
+    </div>
+    <div style="text-align:center;">
+      <button class="btn" id="btnRealStart">進入歷史法庭 →</button>
+    </div>
+  </section>
+
   <!-- ===================== FINAL ===================== -->
   <section id="screen-final" class="hide">
     <div class="final-rank">
@@ -258,7 +275,7 @@ h1,h2,h3{font-family:var(--serif);margin:0;}
     </div>
   </section>
 
-  <div class="footer-note">本遊戲案件情節純屬虛構,旨在呈現「無罪推定」與「罪疑惟輕」等法律原則,與真實人事時地無關。</div>
+  <div class="footer-note">前7件案件情節純屬虛構,旨在呈現「無罪推定」與「罪疑惟輕」等法律原則,與真實人事時地無關;後6件標註「📜 真實案件」者改寫自公開新聞報導與司法文件,力求忠於史實並以尊重態度呈現。</div>
 </div>
 
 <script>
@@ -358,23 +375,115 @@ var CASES = [
   }
 ];
 
+var REAL_CASES = [
+  {
+    real:true, tag:"歷史案件・刑事訴訟(軍事審判)", title:"空軍營區女童命案", defendant:"被告:江國慶,21歲,空軍上兵(真實人物,1997年遭槍決,2011年經司法調查確認為冤案)",
+    summary:"民國85年(1996年),空軍作戰司令部營區內發生5歲女童遭性侵殺害命案。軍方專案小組在約一個月內鎖定於營區福利站服務的義務役上兵江國慶涉有重嫌,軍方表示江國慶於偵訊後簽署自白書,詳述犯案經過。",
+    evidence:[
+      {icon:"📝", title:"自白書(軍方偵訊所得)", body:"軍方偵訊人員表示,江國慶於偵訊後簽署自白書坦承犯案,軍事檢察機關以此作為起訴與定罪的主要依據。"},
+      {icon:"🗣️", title:"江國慶家屬事後指述", body:"江國慶家屬及辯護人事後指出,江國慶曾表示自白書是在遭受連續偵訊超過37小時、甚至遭電擊等不當方式對待後,在身心極度疲憊下被迫簽下,內容與他實際經歷不符。"},
+      {icon:"🧪", title:"物證鑑定說明", body:"現場垃圾桶內衛生紙等跡證經檢驗後,一度被認定與江國慶有關,但辯護方質疑採證程序未依標準流程進行,且比對方法與後續鑑定標準存在落差。"},
+      {icon:"📋", title:"監察院2010年調查報告", body:"監察院事後調查認定,軍方偵審機關並未詳加調查自白是否出於真意,且在發現另有其他犯罪嫌疑人線索時未予追查,逕將江國慶執行死刑。"},
+      {icon:"⏱️", title:"偵審時程紀錄", body:"江國慶自1996年10月遭羈押偵訊,至1997年8月軍事法庭覆判程序確定後即遭槍決,全案自偵查到執行死刑僅約10個月,未經一般司法案件常見之多次上訴審理期間。"}
+    ],
+    correct:"insufficient",
+    truth:"真相:這是台灣司法史上最沉痛的教訓之一。江國慶的自白書係在遭長時間疲勞訊問、甚至不當對待之情況下取得,欠缺任意性;軍方並未就物證進行嚴謹比對,也忽略其他涉嫌人的線索,便在極短時間內完成偵查、審判與死刑執行。2011年,檢方重啟調查,認定另一名士兵許榮洲涉有重嫌,但許榮洲其後歷經審理,也因直接證據不足經法院判決無罪定讞——真凶究竟是誰,迄今仍無法完全查明。監察院事後糾正國防部,國防部也向江家道歉並給付國家賠償。本案清楚說明:即使被告「自白認罪」,若該自白並非出於任意性,且缺乏其他獨立物證補強,依法仍不得據以判決有罪,這正是『罪疑惟輕』與『禁止強制取供』原則存在的理由。"
+  },
+  {
+    real:true, tag:"歷史案件・強盜強姦殺人罪", title:"汐止夫婦命案", defendant:"被告:蘇建和、劉秉郎、莊林勳(真實人物,案件歷經21年訴訟,2012年經更三審判決無罪定讞)",
+    summary:"1991年,新北市汐止一對吳姓夫婦於住處遭人持刀砍殺共79刀身亡。警方逮捕涉嫌入室行竊而行兇的上兵王文孝,王文孝於偵訊中供稱另有蘇建和、劉秉郎、莊林勳三人共同進入屋內行凶,王文孝之弟王文忠則在外把風。",
+    evidence:[
+      {icon:"🔍", title:"現場指紋與鞋印鑑定", body:"警方在命案現場臥室及浴室採得之指紋與鞋印,經比對後均屬王文孝所有,並未採得蘇建和、劉秉郎、莊林勳三人之指紋、鞋印或其他直接生物跡證。"},
+      {icon:"🗣️", title:"王文孝臨刑前供述", body:"王文孝於1992年遭執行死刑前,曾向在場法官與辯護律師數度指稱蘇建和等三人有參與犯案,惟其先前偵訊筆錄對犯案過程、動機、凶器來源、如何分工等細節,前後供述並不一致。"},
+      {icon:"🗣️", title:"蘇建和等三人辯護主張", body:"三人始終否認犯案,並主張警方於偵訊過程中以刑求方式取得其自白,三人歷審均翻供,否認曾自白犯罪。"},
+      {icon:"👜", title:"新證據:女用小皮包記載瑕疵", body:"案件後續審理中,辯護方提出現場證物「女用小皮包」相關紀錄存在瑕疵等新事證,促成法院開啟再審程序。"},
+      {icon:"📜", title:"歷審判決沿革", body:"本案自1992年一審起,歷經多次更審,蘇建和、劉秉郎、莊林勳三人一度各被判處死刑定讞,直到法院裁定再審後,才於2012年更三審改判三人無罪確定。"}
+    ],
+    correct:"insufficient",
+    truth:"真相:本案除了單一正犯王文孝的指紋、鞋印之外,始終欠缺任何將蘇建和、劉秉郎、莊林勳三人與命案現場連結的客觀物證,全案最初的定罪幾乎完全建立在警詢自白之上,而三人均主張該自白出於刑求、並非出於自由意志。本案纏訟21年,三人歷經多次死刑判決,直到2012年法院更三審才以證據不足改判三人無罪確定,成為台灣司法史上纏訟最久的死刑冤案之一,也成為推動台灣刑事訴訟程序改革(如強化證據法則、限制自白證據力)的重要契機。"
+  },
+  {
+    real:true, tag:"歷史案件・殺人罪(公務員)", title:"KTV包廂殺警案", defendant:"被告:鄭性澤(真實人物,2006年死刑定讞,2017年經再審判決無罪確定)",
+    summary:"2002年,台中豐原一間KTV包廂內,同行友人羅武雄因細故持槍朝天花板與酒瓶開槍,警方獲報到場後與羅武雄爆發槍戰,過程中員警蘇憲丕與羅武雄雙雙中彈身亡。檢警認定,在場的鄭性澤即是開槍擊斃蘇姓員警的真兇。",
+    evidence:[
+      {icon:"🔫", title:"原審彈道與傷勢認定", body:"原審認定蘇姓員警身中3槍、5處傷口,研判是鄭性澤持槍朝已倒地之蘇姓員警補開兩槍致死。"},
+      {icon:"🗣️", title:"鄭性澤歷審自白", body:"鄭性澤於警詢及檢察官偵訊時自白曾開槍射殺蘇姓員警,此份自白成為歷審判處死刑之重要依據。"},
+      {icon:"🗣️", title:"鄭性澤翻供主張", body:"鄭性澤其後翻供,主張自白是在警方刑求之下做出,且自己當時坐在座位上,與羅武雄之間還隔著兩人,實際上並無從移動到羅武雄位置開槍。"},
+      {icon:"🧬", title:"2016年再審重新鑑定", body:"經學者重新鑑定傷勢後發現,蘇姓員警右手肘其實還有2處先前未被計入的槍傷(合計5槍7處傷口),依彈道比對分析,應是羅武雄死前朝蘇姓員警開槍所致,而非鄭性澤所為。"},
+      {icon:"⚖️", title:"法官認定自白瑕疵", body:"再審法院審理後認定,鄭性澤臉部瘀傷等跡象顯示他在警方借提偵訊期間確實受到不當對待,其自白欠缺任意性,與重新鑑定後的客觀彈道事證並不相符。"}
+    ],
+    correct:"innocent",
+    truth:"真相:本案歷經監察院調查與檢方主動聲請再審(台灣司法史上首例由檢方為死刑定讞案件聲請再審),重新鑑定傷勢與彈道後發現,殉職員警蘇憲丕其實是遭同行友人羅武雄開槍擊中致命,而非鄭性澤所為;鄭性澤當年的自白則是在偵訊過程中受到不當對待下所做出,與重新鑑定的客觀事證不符。2017年,法院依再審結果改判鄭性澤無罪確定。本案關鍵在於:當新事證(重新鑑定之彈道與傷勢)足以具體指向真正的開槍者另有其人時,即使被告過去曾經「自白」,法院仍應依客觀事證為被告判決無罪。"
+  },
+  {
+    real:true, tag:"歷史案件・擄人勒贖殺人罪", title:"少女遭擄人勒贖命案", defendant:"被告:陳進興(真實人物,1999年經執行死刑)",
+    summary:"1997年,一名就讀高中的少女於上學途中遭3名歹徒強押綁架,歹徒向其家屬勒贖500萬美元。警方與歹徒多次交涉未果後,少女遭殺害,其遺體於案發兩週後尋獲。3名歹徒其後展開長達7個多月的逃亡,期間持續犯下多起擄人勒贖與殺人案件。",
+    evidence:[
+      {icon:"📂", title:"逃亡期間多起刑案紀錄", body:"3名歹徒逃亡期間,陸續犯下擄人勒贖民意代表、闖入診所挾持醫師進行整容並殺害醫師夫婦與護理人員等多起重大刑案,陳進興涉入每一案件均有具體犯罪事實與現場跡證。"},
+      {icon:"🔫", title:"五常街槍戰紀錄", body:"警方於1997年8月依線報於台北市五常街查緝3名嫌犯,雙方爆發激烈槍戰,一名員警殉職,其中一名共犯當場身亡,陳進興與另一名共犯逃脫,現場並查扣涉案槍枝、彈殼等跡證。"},
+      {icon:"🏠", title:"南非武官挾持案投降經過", body:"陳進興於1997年11月持槍潛入南非武官官邸挾持一家五口,經警方與談判人員多時交涉後,陳進興最終主動投降,並於訊問過程中就先前歷次犯行詳細供述。"},
+      {icon:"🗣️", title:"多名被害人與目擊者指認", body:"遭挾持之南非武官一家人、歷次擄人勒贖案被害人及多名現場目擊者,均就陳進興參與犯案過程提出一致指認與證詞。"}
+    ],
+    correct:"guilty",
+    truth:"真相:陳進興夥同共犯犯下擄人勒贖、殺人與挾持人質等重大刑案,期間歷經警匪多次槍戰,最終在挾持南非武官一家人後主動投降並詳細供述犯行。本案證據環環相扣:現場跡證、查扣槍械、多名被害人與目擊者一致指認,加上陳進興投降後之供述,形成完整且相互印證的證據鏈,足以排除合理懷疑。法院依法判處陳進興死刑,並於1999年執行。本案也促成社會各界對治安、獄政與社會安全網政策的長期檢討。"
+  },
+  {
+    real:true, tag:"歷史案件・殺人罪(大眾運輸隨機殺人)", title:"捷運車廂隨機殺人事件", defendant:"被告:鄭捷,21歲,大學生(真實人物,2014年犯案,2016年經執行死刑)",
+    summary:"2014年,一輛行駛中的捷運列車車廂內,一名21歲男子無預警持刀隨機砍殺乘客,造成多人死傷。列車行駛期間車門無法開啟,乘客無處可逃,最終該名男子於下車後遭多名民眾合力壓制逮捕。",
+    evidence:[
+      {icon:"📹", title:"監視器與目擊畫面", body:"車廂內外監視器完整拍下行凶過程,被告於列車行駛期間持刀在車廂內連續砍殺多名乘客,畫面清楚可辨其面容與行為。"},
+      {icon:"🔪", title:"現場查扣凶器", body:"警方當場查扣被告隨身攜帶之水果刀與折疊刀,刀刃並檢出多名被害人血跡反應。"},
+      {icon:"🗣️", title:"被告偵訊與歷次開庭陳述", body:"被告於警詢、偵查及多次開庭時均承認犯行,並表示犯案前已計畫許久,目的即是要在公共場所隨機殺人。"},
+      {icon:"🧠", title:"精神鑑定報告", body:"檢方委託專業醫師對被告進行精神鑑定,鑑定結果認為被告犯案當時辨識行為違法與控制行為之能力,並未因精神障礙而顯著降低,具完全責任能力。"},
+      {icon:"🗣️", title:"倖存被害人與目擊者指認", body:"多名受傷倖存者及車廂內外目擊民眾,均就被告持刀行凶過程提出一致且細節吻合之證詞。"}
+    ],
+    correct:"guilty",
+    truth:"真相:本案監視器畫面完整記錄行凶過程,被告當場遭逮捕,凶器經鑑定與被害人傷勢相符,加上被告自身於歷次偵訊與審理中始終坦承犯案並陳述犯案動機,精神鑑定也認定其行為當時具完全責任能力。從直接物證到被告自白、精神鑑定,各項證據高度一致且互相補強,不存在合理懷疑的空間。最終法院依殺人罪判處死刑定讞,並於2016年執行。這起事件也促使社會大眾開始關注公共運輸場所的安全巡邏與隨機殺人事件的防治。"
+  },
+  {
+    real:true, tag:"歷史案件・強盜殺人罪(殺害員警)", title:"員警盤查遭殺害案", defendant:"被告:林信吾(真實人物,2022年犯案,一審判處死刑,全案仍可上訴)",
+    summary:"2022年,一名甫從外役監逃逸、涉嫌竊車在身的男子,於街頭遭兩名員警攔查盤問。該名男子突然持彈簧刀攻擊兩名員警,並於其中一人倒地後奪取配槍,造成兩名員警傷重不治,行凶後逃逸17小時始於外縣市落網。",
+    evidence:[
+      {icon:"🔪", title:"現場蒐證與凶器鑑定", body:"警方於現場查扣被告行凶所用之彈簧刀及遭奪取之員警配槍,刀刃與槍枝均檢出被害員警血跡反應,並與相驗結果之傷勢型態相符。"},
+      {icon:"🩺", title:"相驗與解剖報告", body:"法醫解剖確認其中一名員警身中17刀、頸動脈遭切斷,另一名員警身中38刀致胸部深度刀傷,兩人均因失血性休克死亡。"},
+      {icon:"🗣️", title:"被告偵訊與開庭陳述", body:"被告於落網後偵訊及歷次開庭均坦承持刀攻擊兩名員警致其死亡之事實經過。"},
+      {icon:"🧠", title:"行為能力精神鑑定", body:"法院囑託機構對被告進行精神鑑定,鑑定結果認為被告犯案當時並未因精神障礙或心智缺陷,致其辨識行為違法或控制行為之能力有顯著降低之情形。"},
+      {icon:"🗣️", title:"現場目擊民眾證詞", body:"案發地點附近民眾目擊被告持刀攻擊員警並奪槍逃逸之過程,其證詞與蒐證監視器畫面相符。"}
+    ],
+    correct:"guilty",
+    truth:"真相:本案被告行凶後很快落網並始終坦承犯行,現場查扣之凶器、遭害員警配槍均檢出血跡反應,法醫解剖報告與精神鑑定結果也都相互印證,不存在責任能力受顯著影響的情形。物證、自白與鑑定三者高度一致,足以排除合理懷疑。台南地方法院一審依強盜殺人罪判處被告兩個死刑、褫奪公權終身,全案仍可上訴。這起事件也促使法務部檢討外役監遴選與返家探視的審核標準,修正相關法規。"
+  }
+];
+
+var ALL_CASES = CASES.concat(REAL_CASES);
+var FICTION_COUNT = CASES.length;
+
 var VLABEL = {guilty:"有罪", innocent:"無罪", insufficient:"證據不足"};
 var VICON  = {guilty:"🔨", innocent:"🕊️", insufficient:"❓"};
 
 var state = { idx:0, history:[], pendingVerdict:null };
 
 var $ = function(id){ return document.getElementById(id); };
-var screens = { title:$("screen-title"), kase:$("screen-case"), reveal:$("screen-reveal"), final:$("screen-final") };
+var screens = { title:$("screen-title"), kase:$("screen-case"), reveal:$("screen-reveal"), realintro:$("screen-realintro"), final:$("screen-final") };
 function showScreen(name){
   Object.keys(screens).forEach(function(k){ screens[k].classList.toggle("hide", k!==name); });
   window.scrollTo({top:0, behavior:"instant"});
 }
 
 function renderCase(){
-  var c = CASES[state.idx];
-  $("caseProgLabel").textContent = "第 " + (state.idx+1) + " / " + CASES.length + " 案";
-  $("caseProgFill").style.width = Math.round((state.idx/CASES.length)*100) + "%";
+  var c = ALL_CASES[state.idx];
+  $("caseProgLabel").textContent = "第 " + (state.idx+1) + " / " + ALL_CASES.length + " 案";
+  $("caseProgFill").style.width = Math.round((state.idx/ALL_CASES.length)*100) + "%";
   $("caseTag").textContent = c.tag;
+  var realBadge = $("caseRealBadge");
+  if(realBadge) realBadge.remove();
+  if(c.real){
+    var badge = document.createElement("span");
+    badge.id = "caseRealBadge";
+    badge.className = "real-tag";
+    badge.textContent = "📜 真實案件";
+    $("caseTag").insertAdjacentElement("afterend", badge);
+  }
   $("caseTitle").textContent = c.title;
   $("caseDefendant").textContent = c.defendant;
   $("caseSummary").textContent = c.summary;
@@ -424,7 +533,7 @@ $("btnCancelVerdict").addEventListener("click", function(){
 
 $("btnConfirmVerdict").addEventListener("click", function(){
   if(!state.pendingVerdict) return;
-  var c = CASES[state.idx];
+  var c = ALL_CASES[state.idx];
   var correct = state.pendingVerdict === c.correct;
   state.history.push({ title:c.title, chosen:state.pendingVerdict, correct:c.correct, isCorrect:correct, truth:c.truth });
   renderReveal(c, state.pendingVerdict, correct);
@@ -445,13 +554,20 @@ function renderReveal(c, chosen, correct){
 
 $("btnNext").addEventListener("click", function(){
   state.idx++;
-  if(state.idx >= CASES.length){
+  if(state.idx === FICTION_COUNT && FICTION_COUNT < ALL_CASES.length){
+    showScreen("realintro");
+  } else if(state.idx >= ALL_CASES.length){
     renderFinal();
     showScreen("final");
   } else {
     renderCase();
     showScreen("kase");
   }
+});
+
+$("btnRealStart").addEventListener("click", function(){
+  renderCase();
+  showScreen("kase");
 });
 
 function gradeFor(rate){
