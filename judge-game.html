@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>明鏡高懸</title>
+<meta name="claude:search" content="法官判案遊戲,審閱證據後判決有罪無罪或證據不足,練習無罪推定與罪疑惟輕的法律原則">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#17120f; --panel:#231b16; --panel2:#2c221b; --ink:#f3e9db; --sub:#b8a890;
+  --line:#3c2f24; --gold:#d4ad4d; --gold-dim:#8a6f33; --red:#8a2d2d; --red-bright:#c23f3f;
+  --good:#5c9c6a; --bad:#c23f3f; --warn:#d4ad4d;
+  --serif:"Noto Serif TC",serif; --sans:"Noto Sans TC",sans-serif; --mono:"Space Mono",monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#ece3d2; --panel:#fbf6ea; --panel2:#f3ead9; --ink:#2a2017; --sub:#6b5c47;
+    --line:#d9cdb3; --gold:#9c7a28; --gold-dim:#b89a4e; --red:#8a2d2d; --red-bright:#a83232;
+    --good:#3f7a4d; --bad:#a83232; --warn:#9c7a28;
+    color-scheme: light;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17120f; --panel:#231b16; --panel2:#2c221b; --ink:#f3e9db; --sub:#b8a890;
+  --line:#3c2f24; --gold:#d4ad4d; --gold-dim:#8a6f33; --red:#8a2d2d; --red-bright:#c23f3f;
+  --good:#5c9c6a; --bad:#c23f3f; --warn:#d4ad4d;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:
+    radial-gradient(ellipse 900px 500px at 50% -10%, rgba(212,173,77,0.10), transparent 60%),
+    var(--bg);
+  color:var(--ink); font-family:var(--sans);
+  min-height:100vh;
+  padding-block:28px;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+}
+.wrap{max-width:760px;margin:0 auto;}
+h1,h2,h3{font-family:var(--serif);margin:0;}
+.hide{display:none!important;}
+
+/* ---------- title ---------- */
+#screen-title{text-align:center;padding-top:6vh;}
+.emblem{font-size:72px;line-height:1;margin-bottom:10px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35));}
+#screen-title h1{font-size:clamp(32px,7vw,46px);font-weight:900;letter-spacing:.08em;color:var(--gold);}
+.subtitle{color:var(--sub);margin-top:10px;font-size:15px;letter-spacing:.04em;}
+.rule-card{
+  text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:20px 22px;margin:28px 0;
+}
+.rule-card h3{color:var(--gold);font-size:16px;margin-bottom:10px;}
+.rule-card p{margin:6px 0;color:var(--sub);font-size:14.5px;line-height:1.75;}
+.rule-card b{color:var(--ink);}
+.btn{
+  font-family:var(--sans); font-weight:700; font-size:16px; letter-spacing:.05em;
+  background:linear-gradient(180deg,var(--gold),var(--gold-dim)); color:#231b16;
+  border:none; border-radius:10px; padding:14px 34px; cursor:pointer;
+  box-shadow:0 6px 18px rgba(212,173,77,.25); transition:transform .15s ease, box-shadow .15s ease;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(212,173,77,.35);}
+.btn:active{transform:translateY(0);}
+.btn.ghost{
+  background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none;
+}
+.btn.small{padding:9px 18px;font-size:13.5px;}
+.btn.danger{background:linear-gradient(180deg,var(--red-bright),var(--red));color:#fdf2f2;}
+.btn.calm{background:linear-gradient(180deg,#6fae7c,#3f7a4d);color:#f2fbf4;}
+.btn.neutral{background:linear-gradient(180deg,#b8a890,#8a7a60);color:#231b16;}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
+
+/* ---------- case screen ---------- */
+.progressbar{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.progressbar .track{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden;}
+.progressbar .fill{height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--gold));transition:width .4s ease;}
+.progressbar .label{font-family:var(--mono);font-size:12.5px;color:var(--sub);white-space:nowrap;}
+
+.case-head{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:18px;position:relative;overflow:hidden;}
+.case-head::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(180deg,var(--gold),var(--gold-dim));}
+.case-tag{display:inline-block;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;color:var(--gold);background:rgba(212,173,77,.12);border:1px solid var(--gold-dim);border-radius:99px;padding:3px 10px;margin-bottom:10px;}
+.case-head h2{font-size:21px;margin-bottom:6px;}
+.defendant-line{color:var(--sub);font-size:13.5px;margin-bottom:12px;}
+.case-summary{font-size:14.5px;line-height:1.85;color:var(--ink);}
+
+.section-label{font-family:var(--serif);font-weight:700;font-size:15px;color:var(--gold);margin:22px 0 10px;display:flex;align-items:center;gap:8px;}
+.section-label .count{font-family:var(--mono);font-size:12px;color:var(--sub);font-weight:400;}
+
+.evidence-grid{display:grid;gap:10px;}
+.ev-card{
+  background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+}
+.ev-card:hover{border-color:var(--gold-dim);}
+.ev-card.open{border-color:var(--gold);}
+.ev-top{display:flex;align-items:center;gap:10px;}
+.ev-icon{font-size:18px;width:28px;text-align:center;flex-shrink:0;}
+.ev-title{font-weight:700;font-size:14.5px;flex:1;min-width:0;}
+.ev-chev{font-size:12px;color:var(--sub);transition:transform .2s ease;}
+.ev-card.open .ev-chev{transform:rotate(180deg);}
+.ev-body{max-height:0;overflow:hidden;transition:max-height .25s ease, margin-top .25s ease;font-size:13.8px;line-height:1.75;color:var(--sub);}
+.ev-card.open .ev-body{max-height:260px;margin-top:10px;}
+.ev-read-dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex-shrink:0;transition:background .2s ease;}
+.ev-card.seen .ev-read-dot{background:var(--good);}
+
+.verdict-box{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;}
+.verdict-box h3{color:var(--gold);font-size:15.5px;margin-bottom:4px;}
+.verdict-hint{color:var(--sub);font-size:13px;margin-bottom:16px;}
+.verdict-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+@media (max-width:520px){.verdict-btns{grid-template-columns:1fr;}}
+.vbtn{
+  border-radius:12px;padding:16px 10px;text-align:center;cursor:pointer;border:1.5px solid var(--line);
+  background:var(--panel2);transition:all .15s ease;
+}
+.vbtn .vicon{font-size:22px;margin-bottom:6px;}
+.vbtn .vlabel{font-weight:900;font-size:15px;font-family:var(--serif);}
+.vbtn.guilty:hover{border-color:var(--bad);background:rgba(194,63,63,.08);}
+.vbtn.innocent:hover{border-color:var(--good);background:rgba(92,156,106,.08);}
+.vbtn.insufficient:hover{border-color:var(--gold);background:rgba(212,173,77,.08);}
+
+/* confirm row */
+.confirm-row{display:none;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 14px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;}
+.confirm-row.show{display:flex;}
+.confirm-row span{font-size:13.5px;color:var(--sub);}
+
+/* ---------- reveal screen ---------- */
+.reveal-banner{text-align:center;padding:26px 16px;border-radius:16px;margin-bottom:20px;border:1px solid var(--line);}
+.reveal-banner.correct{background:rgba(92,156,106,.10);border-color:var(--good);}
+.reveal-banner.wrong{background:rgba(194,63,63,.10);border-color:var(--bad);}
+.reveal-banner .big{font-size:28px;font-weight:900;font-family:var(--serif);margin-bottom:6px;}
+.reveal-banner.correct .big{color:var(--good);}
+.reveal-banner.wrong .big{color:var(--bad);}
+.reveal-banner .sub{color:var(--sub);font-size:13.5px;}
+.vs-row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+.vs-chip{font-family:var(--mono);font-size:12.5px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);}
+.truth-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;}
+.truth-card h3{color:var(--gold);font-size:15px;margin-bottom:10px;}
+.truth-card p{font-size:14.2px;line-height:1.85;color:var(--ink);}
+
+/* ---------- final ---------- */
+.final-rank{text-align:center;padding:10px 0 20px;}
+.final-rank .grade{font-size:72px;font-weight:900;font-family:var(--serif);color:var(--gold);line-height:1;}
+.final-rank .title-text{font-size:22px;font-weight:700;margin-top:6px;}
+.final-rank .desc{color:var(--sub);font-size:13.5px;margin-top:8px;max-width:420px;margin-inline:auto;line-height:1.7;}
+.stat-row{display:flex;gap:10px;margin:22px 0;}
+.stat-box{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;}
+.stat-box .num{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--gold);}
+.stat-box .lbl{font-size:12px;color:var(--sub);margin-top:4px;}
+.history-list{display:flex;flex-direction:column;gap:8px;margin-bottom:24px;}
+.hist-item{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13.5px;}
+.hist-item .mark{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0;}
+.hist-item .mark.ok{background:rgba(92,156,106,.18);color:var(--good);}
+.hist-item .mark.no{background:rgba(194,63,63,.18);color:var(--bad);}
+.hist-item .t{flex:1;min-width:0;}
+.hist-item .t .ct{color:var(--sub);font-size:11.5px;}
+.final-btns{display:flex;gap:10px;justify-content:center;}
+
+.footer-note{text-align:center;color:var(--sub);font-size:12px;margin-top:30px;opacity:.7;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== TITLE ===================== -->
+  <section id="screen-title">
+    <div class="emblem">⚖️</div>
+    <h1>明鏡高懸</h1>
+    <div class="subtitle">一場審閱證據、依法判決的法庭模擬</div>
+    <div class="rule-card">
+      <h3>擔任法官,你的職責是——</h3>
+      <p>你將審理 <b>7 件刑事案件</b>,每件案件都附有證人證詞與物證。</p>
+      <p>讀完證據後,你要做出判決:<b>有罪</b>、<b>無罪</b>,或<b>證據不足</b>。</p>
+      <p>⚠️ 重點提醒:判決的對錯,<b>不是看你有沒有猜中真兇</b>,而是看你的判決<b>是否符合證據所能支持的程度</b>。即使被告其實真的有罪,只要現有證據無法排除合理懷疑,依法仍應判「無罪」或「證據不足」——這正是「無罪推定」與「罪疑惟輕」的精神。</p>
+    </div>
+    <button class="btn" id="btnStart">敲下法槌,開始審案 →</button>
+  </section>
+
+  <!-- ===================== CASE ===================== -->
+  <section id="screen-case" class="hide">
+    <div class="progressbar">
+      <div class="label" id="caseProgLabel">第 1 / 7 案</div>
+      <div class="track"><div class="fill" id="caseProgFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="case-head">
+      <span class="case-tag" id="caseTag">刑事案件</span>
+      <h2 id="caseTitle"></h2>
+      <div class="defendant-line" id="caseDefendant"></div>
+      <div class="case-summary" id="caseSummary"></div>
+    </div>
+
+    <div class="section-label">📋 證據與證詞 <span class="count" id="evCount"></span></div>
+    <div class="evidence-grid" id="evidenceGrid"></div>
+
+    <div class="verdict-box">
+      <h3>你的判決是?</h3>
+      <div class="verdict-hint">請先審閱全部證據,再依法做出判斷。</div>
+      <div class="verdict-btns">
+        <div class="vbtn guilty" data-v="guilty">
+          <div class="vicon">🔨</div><div class="vlabel">有罪</div>
+        </div>
+        <div class="vbtn innocent" data-v="innocent">
+          <div class="vicon">🕊️</div><div class="vlabel">無罪</div>
+        </div>
+        <div class="vbtn insufficient" data-v="insufficient">
+          <div class="vicon">❓</div><div class="vlabel">證據不足</div>
+        </div>
+      </div>
+      <div class="confirm-row" id="confirmRow">
+        <span>確定要判決為「<b id="confirmText"></b>」嗎?一旦宣判即無法更改。</span>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          <button class="btn ghost small" id="btnCancelVerdict">再想想</button>
+          <button class="btn small" id="btnConfirmVerdict">宣判</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REVEAL ===================== -->
+  <section id="screen-reveal" class="hide">
+    <div class="reveal-banner" id="revealBanner">
+      <div class="big" id="revealBig"></div>
+      <div class="sub" id="revealSub"></div>
+      <div class="vs-row">
+        <span class="vs-chip" id="chipYours"></span>
+        <span class="vs-chip" id="chipCorrect"></span>
+      </div>
+    </div>
+    <div class="truth-card">
+      <h3>🔍 案件真相與法律解析</h3>
+      <p id="truthText"></p>
+    </div>
+    <div style="text-align:center;margin-top:24px;">
+      <button class="btn" id="btnNext">繼續審理下一案 →</button>
+    </div>
+  </section>
+
+  <!-- ===================== FINAL ===================== -->
+  <section id="screen-final" class="hide">
+    <div class="final-rank">
+      <div class="grade" id="finalGrade"></div>
+      <div class="title-text" id="finalTitle"></div>
+      <div class="desc" id="finalDesc"></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="num" id="statCorrect"></div><div class="lbl">判決正確</div></div>
+      <div class="stat-box"><div class="num" id="statTotal"></div><div class="lbl">總案件數</div></div>
+      <div class="stat-box"><div class="num" id="statRate"></div><div class="lbl">法學嚴謹度</div></div>
+    </div>
+    <div class="section-label">📜 審案紀錄</div>
+    <div class="history-list" id="historyList"></div>
+    <div class="final-btns">
+      <button class="btn ghost" id="btnTheme">切換主題</button>
+      <button class="btn" id="btnReplay">重新開庭 ↺</button>
+    </div>
+  </section>
+
+  <div class="footer-note">本遊戲案件情節純屬虛構,旨在呈現「無罪推定」與「罪疑惟輕」等法律原則,與真實人事時地無關。</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var CASES = [
+  {
+    tag:"竊盜罪", title:"超商竊盜案", defendant:"被告:陳大年,22歲,超商工讀生",
+    summary:"超商店長報案,指控陳姓工讀生監守自盜,將貨架上三條香菸藏入包包後未結帳離店,要求依竊盜罪究辦。",
+    evidence:[
+      {icon:"🗣️", title:"店長證詞", body:"「我看他鬼鬼祟祟在貨架前停留很久,然後直接走出去,一定是他偷的啦!」"},
+      {icon:"🗣️", title:"被告陳大年陳述", body:"「我那時候在整理貨架,順手把那幾條菸放進員工置物箱要盤點,不是要偷。」"},
+      {icon:"📹", title:"監視器畫面說明", body:"監視器死角剛好擋住置物箱位置,畫面只能看到他彎腰的背影,看不到手上實際動作。"},
+      {icon:"📦", title:"員工置物箱盤點紀錄", body:"事後盤點,置物箱內確實有三條香菸,與帳面短少數量相符。"},
+      {icon:"🗣️", title:"另一名工讀生證詞", body:"「我記得當天盤點單有交代,要把破損包裝的菸集中放置物箱,等晚班核對,大年可能是照流程做的。」"}
+    ],
+    correct:"insufficient",
+    truth:"真相:陳大年確實只是依照盤點流程暫放香菸,並無偷竊意圖。店長因近期帳目短少已有成見,因而倉促指控。本案監視器存在死角、被告有合理的流程解釋,且缺乏直接證據證明「不法所有意圖」——縱使外觀看似可疑,依「罪疑惟輕」原則,仍應為被告有利之認定。"
+  },
+  {
+    tag:"公共危險罪／肇事逃逸", title:"酒後駕車肇事逃逸案", defendant:"被告:林志文,45歲,公司負責人",
+    summary:"深夜住宅區路邊電線桿遭撞斷,肇事車輛隨即離開現場。鄰居報案後,警方獲報到場調查。",
+    evidence:[
+      {icon:"🚗", title:"車輛烤漆鑑定報告", body:"肇事現場採集到的黑色烤漆碎片,經鑑定與林志文自小客車保險桿烤漆成分完全吻合。"},
+      {icon:"📹", title:"對面住戶行車紀錄器", body:"林宅對面住戶行車紀錄器拍到林志文車輛於案發時間自現場駛離,車速明顯過快。"},
+      {icon:"🧪", title:"到場酒測紀錄", body:"警方獲報後1小時於林宅攔查到林志文,測得吐氣酒精濃度達每公升0.81毫克。"},
+      {icon:"🗣️", title:"被告林志文陳述", body:"「我那天根本沒有開車出門,一直在家,酒是在家裡喝的。」"},
+      {icon:"🗣️", title:"鄰居證詞", body:"「我看到他車子停回車庫時保險桿是歪的,人下車走路也很不穩。」"}
+    ],
+    correct:"guilty",
+    truth:"真相:林志文確實酒後駕車撞斷電線桿後逃逸返家,事後在家中繼續飲酒,企圖製造「酒後才喝、未曾外出」的假象。但烤漆鑑定、行車紀錄器影像與到場酒測結果三者環環相扣,已形成足以排除合理懷疑的完整證據鏈,辯詞無法成立。"
+  },
+  {
+    tag:"放火罪", title:"社區縱火疑雲", defendant:"被告:吳美鳳,38歲,社區住戶",
+    summary:"社區資源回收室深夜起火,事發前曾與管委會主委發生激烈爭執的吳美鳳被懷疑縱火洩憤。",
+    evidence:[
+      {icon:"🗣️", title:"管委會主委證詞", body:"「她白天才跟我大吵說要『讓我好看』,隔天晚上回收室就燒起來,一定是她做的。」"},
+      {icon:"🗣️", title:"被告吳美鳳陳述", body:"「我當天爭吵完就去娘家過夜了,根本不在社區,是我女兒載我去的。」"},
+      {icon:"🗣️", title:"吳美鳳女兒證詞", body:"「對,我開車載我媽去外婆家,晚上八點就到了,一直待到隔天中午,高速公路回數票跟加油發票都還在。」"},
+      {icon:"🧾", title:"回數票與加油站發票", body:"時間戳記顯示當晚19:52在交流道繳費站通過,22:10在外婆家附近加油站消費,與23:40的起火時間在地理上不可能來回往返。"},
+      {icon:"📹", title:"社區大門監視器畫面", body:"畫質模糊,僅能辨識有一名身形相似的女性於22:50進入社區,因解析度太差無法確認身分。"}
+    ],
+    correct:"innocent",
+    truth:"真相:吳美鳳當晚確實不在社區現場,縱火者另有其人(其後查出是積欠租金的回收場清潔承包商,為滅證而縱火)。本案中,高速公路回數票與加油站發票構成時間、地點都明確的完整不在場證明,足以推翻畫質模糊、僅憑身形相似的監視器畫面所引起的懷疑。"
+  },
+  {
+    tag:"跟蹤騷擾防制法", title:"跟蹤騷擾案", defendant:"被告:周彥廷,29歲,被害人前同事",
+    summary:"被害人指控離職後的前同事周彥廷,持續跟蹤其住處並傳送大量訊息,已嚴重影響生活安寧。",
+    evidence:[
+      {icon:"🗣️", title:"被害人證詞", body:"「我已經讀不回、封鎖他好幾次了,他還是每天傳訊息,上下班都看到他的車停在巷口。」"},
+      {icon:"💬", title:"通訊軟體訊息紀錄", body:"三個月內傳送427則訊息,內容從「想妳」逐漸轉為「不理我會後悔」等具威脅性字眼,被害人已讀不回後,訊息頻率反而增加。"},
+      {icon:"🚓", title:"社區巡邏警員紀錄", body:"巡邏員警證實連續14天於同一時段,在被害人住處巷口看到周彥廷所有之自用小客車停放。"},
+      {icon:"🗣️", title:"被告周彥廷陳述", body:"「我只是剛好那陣子常常路過,訊息是因為想挽回感情,沒有要威脅她的意思。」"}
+    ],
+    correct:"guilty",
+    truth:"真相:周彥廷確實長期、持續、反覆對被害人實施跟蹤騷擾行為。通訊軟體訊息內容已逾越單純示愛,具有恫嚇性質;加上連續14天定點守候的客觀事證,已符合跟蹤騷擾行為「反覆或持續」的構成要件,足以排除「剛好路過」這類巧合式的辯解。"
+  },
+  {
+    tag:"詐欺取財罪(保險詐領)", title:"保險詐欺疑案", defendant:"被告:黃勝文,52歲,工廠負責人",
+    summary:"工廠倉庫深夜發生火災,燒毀大量存貨,黃勝文隨即申請高額產物保險理賠,保險公司懷疑縱火詐保。",
+    evidence:[
+      {icon:"📄", title:"保單異動紀錄", body:"起火前11天,黃勝文剛將倉庫存貨保險額度由200萬元調高至1500萬元。"},
+      {icon:"📦", title:"存貨盤點對照", body:"保險公司事後清查燒毀殘骸,發現實際存貨重量僅符合申報保險價值的約三分之一,疑似虛報存貨數量。"},
+      {icon:"📹", title:"監視器主機狀況", body:"廠區監視器主機本身也在火災中「剛好」燒毀,導致無法調閱案發當時的畫面。"},
+      {icon:"🗣️", title:"被告黃勝文陳述", body:"「生意不好做,調高保額是正常的風險控管,存貨燒毀後本來就很難精準秤重,我沒有縱火。」"},
+      {icon:"🗣️", title:"離職保全人員證詞", body:"「我離職前一週才被老闆資遣,交接時倉庫監視器硬碟的擺放位置被移到靠近電源主機旁邊,跟平常擺放位置不一樣。」"}
+    ],
+    correct:"guilty",
+    truth:"真相:黃勝文因經營不善,事先虛增保額、誇大存貨數量,並刻意將監視器主機移至易受波及之處,製造「證據一併燒毀」的假象後縱火詐保。保額異動時間點、存貨重量落差、監視器位置異常變動,三項間接證據彼此補強、環環相扣,已形成足以認定犯罪的完整證據鏈。"
+  },
+  {
+    tag:"傷害罪(少年案件)", title:"校園傷害案", defendant:"被告:蔡宇翔,17歲,高中生",
+    summary:"蔡宇翔於校園走廊將同學打成鼻樑骨折,校方依傷害罪移送少年法庭,蔡宇翔主張是對方先動手、自己僅為防衛反應。",
+    evidence:[
+      {icon:"🗣️", title:"被害學生證詞", body:"「我只是跟他借抄作業被拒絕,嗆了他幾句,他就突然衝過來打我。」"},
+      {icon:"🗣️", title:"被告蔡宇翔陳述", body:"「他先抓我的衣領往牆上推了兩次,我才反手推開他,結果他自己撲過去撞到置物櫃角。」"},
+      {icon:"🗣️", title:"目擊同學證詞", body:"「我有看到被害人先伸手抓住蔡宇翔的衣領,蔡宇翔是在他第二次推人的時候才反擊的。」"},
+      {icon:"📹", title:"走廊監視器畫面", body:"畫面顯示被害人先以雙手抓住蔡宇翔衣領並推撞兩次,蔡宇翔第三次被推時才伸手格擋並反手推開對方,被害人因此撞上置物櫃受傷。"},
+      {icon:"📋", title:"校安中心通報紀錄", body:"紀錄顯示蔡宇翔平時並無任何霸凌或衝突前科,被害人則有兩次因言語挑釁遭記過的紀錄。"}
+    ],
+    correct:"innocent",
+    truth:"真相:監視器畫面客觀呈現被害人先持續肢體挑釁並兩度推人在先,蔡宇翔僅是在遭受不法侵害之際,為防衛自身安全而反手推開對方,力道與反應皆屬必要限度內的正當防衛,依法不罰,並非蔡宇翔主動攻擊致人受傷。"
+  },
+  {
+    tag:"貪污治罪條例(違背職務收賄)", title:"公務員收賄疑案", defendant:"被告:蘇文彬,55歲,工程發包單位承辦人",
+    summary:"檢調接獲檢舉,懷疑蘇文彬在某公共工程標案審查過程中收受廠商賄賂,圖利特定廠商順利得標。",
+    evidence:[
+      {icon:"🗣️", title:"匿名檢舉人指述", body:"「聽說蘇科長跟得標廠商老闆感情很好,常常一起吃飯,一定有鬼。」"},
+      {icon:"🧾", title:"餐廳消費紀錄", body:"蘇文彬與得標廠商負責人,在標案開標前一個月內共同用餐4次,均由廠商負責人買單。"},
+      {icon:"🏦", title:"銀行帳戶往來清查", body:"清查蘇文彬本人及配偶帳戶近三年資金流向,均無來自該廠商或不明金流之異常大額匯款或提領紀錄。"},
+      {icon:"📊", title:"標案評選委員會紀錄", body:"該標案由5人評選委員會共同評分,蘇文彬僅為其中1票,且其給分與其他4位委員之平均分數差距在合理範圍內,並非決定性關鍵。"},
+      {icon:"🗣️", title:"被告蘇文彬陳述", body:"「我們單純是大學同學,私下聚餐很正常,評選過程我完全依照規定獨立評分,從未關說。」"}
+    ],
+    correct:"insufficient",
+    truth:"真相:蘇文彬與廠商負責人確實只是大學同學關係,聚餐純屬私人情誼,並無對價關係的金流證據,評選過程也查無異常操縱。餐敘往來雖啟人疑竇,但貪污罪的成立須證明「職務上之對價關係」,在查無金流、評分亦未見異常的情況下,僅憑交情與聚餐紀錄尚不足以認定收賄,應為「證據不足」之諭知,而非僅憑觀感不佳即入人於罪。"
+  }
+];
+
+var VLABEL = {guilty:"有罪", innocent:"無罪", insufficient:"證據不足"};
+var VICON  = {guilty:"🔨", innocent:"🕊️", insufficient:"❓"};
+
+var state = { idx:0, history:[], pendingVerdict:null };
+
+var $ = function(id){ return document.getElementById(id); };
+var screens = { title:$("screen-title"), kase:$("screen-case"), reveal:$("screen-reveal"), final:$("screen-final") };
+function showScreen(name){
+  Object.keys(screens).forEach(function(k){ screens[k].classList.toggle("hide", k!==name); });
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+function renderCase(){
+  var c = CASES[state.idx];
+  $("caseProgLabel").textContent = "第 " + (state.idx+1) + " / " + CASES.length + " 案";
+  $("caseProgFill").style.width = Math.round((state.idx/CASES.length)*100) + "%";
+  $("caseTag").textContent = c.tag;
+  $("caseTitle").textContent = c.title;
+  $("caseDefendant").textContent = c.defendant;
+  $("caseSummary").textContent = c.summary;
+  $("evCount").textContent = "(共 " + c.evidence.length + " 項,建議全部審閱)";
+
+  var grid = $("evidenceGrid");
+  grid.innerHTML = "";
+  c.evidence.forEach(function(ev, i){
+    var card = document.createElement("div");
+    card.className = "ev-card";
+    card.innerHTML =
+      '<div class="ev-top">' +
+        '<div class="ev-icon">' + ev.icon + '</div>' +
+        '<div class="ev-title">' + ev.title + '</div>' +
+        '<div class="ev-read-dot"></div>' +
+        '<div class="ev-chev">▾</div>' +
+      '</div>' +
+      '<div class="ev-body"></div>';
+    card.querySelector(".ev-body").textContent = ev.body;
+    card.addEventListener("click", function(){
+      card.classList.toggle("open");
+      card.classList.add("seen");
+    });
+    grid.appendChild(card);
+  });
+
+  state.pendingVerdict = null;
+  $("confirmRow").classList.remove("show");
+  document.querySelectorAll(".vbtn").forEach(function(b){ b.style.outline = "none"; });
+}
+
+document.querySelectorAll(".vbtn").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    state.pendingVerdict = btn.getAttribute("data-v");
+    $("confirmText").textContent = VLABEL[state.pendingVerdict];
+    $("confirmRow").classList.add("show");
+    document.querySelectorAll(".vbtn").forEach(function(b){ b.style.outline = "none"; });
+    btn.style.outline = "2px solid var(--gold)";
+  });
+});
+
+$("btnCancelVerdict").addEventListener("click", function(){
+  state.pendingVerdict = null;
+  $("confirmRow").classList.remove("show");
+  document.querySelectorAll(".vbtn").forEach(function(b){ b.style.outline = "none"; });
+});
+
+$("btnConfirmVerdict").addEventListener("click", function(){
+  if(!state.pendingVerdict) return;
+  var c = CASES[state.idx];
+  var correct = state.pendingVerdict === c.correct;
+  state.history.push({ title:c.title, chosen:state.pendingVerdict, correct:c.correct, isCorrect:correct, truth:c.truth });
+  renderReveal(c, state.pendingVerdict, correct);
+  showScreen("reveal");
+});
+
+function renderReveal(c, chosen, correct){
+  var banner = $("revealBanner");
+  banner.className = "reveal-banner " + (correct ? "correct" : "wrong");
+  $("revealBig").textContent = correct ? "判決正確" : "判決有誤";
+  $("revealSub").textContent = correct
+    ? "你的判斷符合證據所能支持的程度。"
+    : "你的判斷與證據所能支持的程度有落差。";
+  $("chipYours").textContent = "你的判決:" + VICON[chosen] + " " + VLABEL[chosen];
+  $("chipCorrect").textContent = "正確判決:" + VICON[c.correct] + " " + VLABEL[c.correct];
+  $("truthText").textContent = c.truth;
+}
+
+$("btnNext").addEventListener("click", function(){
+  state.idx++;
+  if(state.idx >= CASES.length){
+    renderFinal();
+    showScreen("final");
+  } else {
+    renderCase();
+    showScreen("kase");
+  }
+});
+
+function gradeFor(rate){
+  if(rate >= 1) return { grade:"S", title:"包青天再世", desc:"每一件案子,你都精準拿捏了證據的份量,既不枉也不縱。這等明察秋毫的功力,堪稱當代包青天。" };
+  if(rate >= 0.85) return { grade:"A", title:"明鏡高懸", desc:"絕大多數判決都站得住腳,你對「無罪推定」與「罪疑惟輕」的精神掌握得相當到位。" };
+  if(rate >= 0.6) return { grade:"B", title:"秉公辦案", desc:"大致上能依證據說話,但偶爾還是被案情的表面印象牽著走,仍有進步空間。" };
+  if(rate >= 0.4) return { grade:"C", title:"尚待磨練", desc:"有時候太快被懷疑說服,有時候又太快放過——證據與直覺之間,你還沒抓到平衡點。" };
+  if(rate >= 0.2) return { grade:"D", title:"糊塗公堂", desc:"不少判決都偏離了證據本身能支持的結論,可能太依賴證人情緒或片面印象做決定。" };
+  return { grade:"F", title:"恐龍法官", desc:"判決普遍與證據脫節,無論是枉是縱都偏離了法律該有的嚴謹。建議重新審視每件案子的證據邏輯。" };
+}
+
+function renderFinal(){
+  var correctCount = state.history.filter(function(h){ return h.isCorrect; }).length;
+  var total = state.history.length;
+  var rate = total ? correctCount/total : 0;
+  var g = gradeFor(rate);
+
+  $("finalGrade").textContent = g.grade;
+  $("finalTitle").textContent = g.title;
+  $("finalDesc").textContent = g.desc;
+  $("statCorrect").textContent = correctCount;
+  $("statTotal").textContent = total;
+  $("statRate").textContent = Math.round(rate*100) + "%";
+
+  var list = $("historyList");
+  list.innerHTML = "";
+  state.history.forEach(function(h, i){
+    var row = document.createElement("div");
+    row.className = "hist-item";
+    row.innerHTML =
+      '<div class="mark ' + (h.isCorrect?"ok":"no") + '">' + (h.isCorrect?"✓":"✗") + '</div>' +
+      '<div class="t"><div>第' + (i+1) + '案・' + h.title + '</div>' +
+      '<div class="ct">你判:' + VLABEL[h.chosen] + '　正解:' + VLABEL[h.correct] + '</div></div>';
+    list.appendChild(row);
+  });
+}
+
+$("btnStart").addEventListener("click", function(){
+  renderCase();
+  showScreen("kase");
+});
+
+$("btnReplay").addEventListener("click", function(){
+  state.idx = 0; state.history = []; state.pendingVerdict = null;
+  showScreen("title");
+});
+
+var root = document.documentElement;
+$("btnTheme").addEventListener("click", function(){
+  var cur = root.getAttribute("data-theme");
+  if(cur === "dark"){ root.setAttribute("data-theme","light"); }
+  else if(cur === "light"){ root.removeAttribute("data-theme"); }
+  else { root.setAttribute("data-theme","dark"); }
+});
+
+})();
+</script>
+</body>
+</html>
