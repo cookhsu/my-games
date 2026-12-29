@@ -328,7 +328,7 @@ const frm=R_=>{/* 目前第幾格、格內第幾球、還有幾支 */const N=G.N
 const rack=(p,drop=1)=>{PS=p.map(a=>mkPin(a[0],a[1],a[2]||0));G.dr=drop?1:0;G.kn=0;};
 const setOb=o=>{for(const q of G.ob)LG2.remove(q.g);G.ob=(o||[]).map(a=>{const q={...a,x0:a.x,k:0,hit:0};q.g=new T.Group();om(obM[a.t](a).geo(),q.g);LG2.add(q.g);q.g.position.set(q.x,0,q.z);return q;});};const LG2=new T.Group();scene.add(LG2);
 function place(){Object.assign(BL,{on:0,x:G.gm==='trick'?0:(G.bx||0),y:0,z:0,vx:0,vy:0,vz:0,sp:0,gut:0,t:0,r:BR0*(G.fire||(G.gm==='trick'&&LEV[G.lv].big)?1.75:1),im:1/(G.fire||(G.gm==='trick'&&LEV[G.lv].big)?16:7),fire:G.fire||(G.gm==='trick'&&LEV[G.lv].big)?1:0});BL.y=BL.r;for(const o of G.ob)o.hit=0;G.imp=0;G.gutS=0;G.up0=PS.filter(p=>!p.dn).length;G.ph='aim';G.pt=0;G.aim=0;G.ap=0;G.ax=0;G.cut=0;G.st=0;G.ai=null;}
-function start(gm,a){G.demo=0;Object.assign(G,{mode:'play',gm,hist:[[],[]],who:0,en:0,fire:0,bx:0,sN:0,pN:0,row:0,over:0,kt:0});TM.length=0;swp.visible=false;G.sw=0;
+function start(gm,a){G.demo=0;Object.assign(G,{mode:'play',gm,hist:[[],[]],who:0,pb:0,en:0,fire:0,bx:0,sN:0,pN:0,row:0,over:0,kt:0});TM.length=0;swp.visible=false;G.sw=0;
  if(gm==='trick'){G.lv=a;const L=LEV[a];rival(-1);G.rail=L.rail;venue(L.v,L.w||1.05,L.rail);setOb(L.o);G.bn=L.b;G.N=1;rack(L.p());place();board(L.n,G.bn+' 球');say('第 '+(a+1)+' 關　'+L.n,L.s,'#ffe14a');}
  else{G.rail=0;setOb();if(gm==='cup'){G.cup=a;G.N=5;venue(VO[a]);rival(a);say('對手　'+RV_[a].n,RV_[a].s,'#ffe14a');}else{G.N=10;G.cup=-1;rival(-1);venue(Math.floor(Math.random()*5));say('十格賽','滿分 300 分','#ffe14a');}rack(tri(4));place();}
  hu={};show('');SFX.gate();hint(TOUCH?'左右拖曳移動球，往上滑瞄準，放開就丟':'按住滑鼠左右移動球，往上拖瞄準，放開就丟');cW=1;}
@@ -345,7 +345,7 @@ function settle(){let n=0;for(const p of PS)if(!p.dn&&(p.uy<.88||p.y<.12)){p.dn=
  if(strike){G.row=who===G.lw?G.row+1:1;G.lw=who;if(!who){sv.st++;G.sN++;save();const u=SK.find(q=>q[2]===sv.st);if(u)aft(1.6,()=>say('新的球！','「'+u[0]+'」可以選了','#8fe8ff'));ach('w1');if(G.row===3)ach('w3');}SFX.strike();fw();G.joy=2.4;big(G.row===2?'兩連全倒！':G.row===3?'三連全倒！':G.row>3?G.row+' 連全倒！':'全倒！','','#ffe14a');}
  else{G.row=0;if(spare){if(!who){G.pN++;ach('w2');}SFX.spare();G.joy=1.5;big('補中！','','#7dffea');}else if(!n){SFX.miss();big(G.gutS?'洗溝了':'沒打到','','#b8c0ff');}else{SFX.few();const s=k===0&&split();big(s?'分瓶！':n+' 支',s?'兩邊隔好開，很難補':'',s?'#ff9ae0':'#fff');}}
  board(strike?'全倒！':spare?'補中！':n+' 支',who?RV_[G.cup].n:'');const g=frm(H);const fresh=g[0]!==f||g[2]===10;
- if(g[0]!==f&&G.gm==='cup'){/* 換人 */if(who===0||frm(G.hist[0])[0]<G.N)sweep(2,()=>{G.who=1-who;G.fire=0;});else{G.over=1;aft(1.9,over);}return;}
+ if(g[0]!==f&&G.gm==='cup'){/* 換人 */if(who===0||frm(G.hist[0])[0]<G.N)sweep(2,()=>{if(who)G.bx=G.pb||0;else G.pb=G.bx;G.who=1-who;G.fire=0;});else{G.over=1;aft(1.9,over);}return;}
  if(g[0]>=G.N){G.over=1;aft(1.9,over);return;}sweep(fresh?1:0);}
 function split(){const s=PS.filter(p=>!p.dn);if(s.length<2||s.some(p=>Math.abs(p.x0)<.01&&p.z0>HPZ-.1))return 0;s.sort((a,b)=>a.x0-b.x0);let g=0;for(let i=1;i<s.length;i++)g=Math.max(g,s[i].x0-s[i-1].x0);return g>.9;}
 const fw=()=>{for(let k=0;k<4;k++)aft(k*.18,()=>{fx(rnd(-1.6,1.6),rnd(1.6,3),-15.5,26,['#ffe14a','#ff6ad0','#5affd8','#fff','#ff7a4a'],{v:6,s:.11,l:1.1});SFX_('boom2');});};
